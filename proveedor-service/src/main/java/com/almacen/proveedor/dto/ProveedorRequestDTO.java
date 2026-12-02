@@ -10,4 +10,4 @@ public record ProveedorRequestDTO(
         @Size(max = 100) String contacto,
         @Size(max = 20) String telefono,
         @Email @Size(max = 100) String email,
-        @Size(max = 200) String direccion) { }
+        @Size(max = 200) String direccion) {}
