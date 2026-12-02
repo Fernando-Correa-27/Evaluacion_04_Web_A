@@ -3,6 +3,7 @@ package com.almacen.movimiento.model;
 import jakarta.persistence.*;
 
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 
 @Entity
 @Table(
@@ -31,7 +32,7 @@ public class Movimiento {
 
     @PrePersist
     void alCrear() {
-        if (fecha == null) fecha = LocalDateTime.now();
+        fecha = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS);
     }
 
     public Long getId() {

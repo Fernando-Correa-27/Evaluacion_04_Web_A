@@ -5,3 +5,11 @@
 | 2026-12-01 | La consulta a MySQL devuelve acceso denegado y el puerto 3306 no responde desde la sesión restringida. | El servicio MySQL84 estaba activo, pero la sesión restringida no podía consultar el administrador de servicios ni conectar al puerto. | Se verificó en la ejecución con permisos ampliados y se aplicaron los esquemas sin el usuario opcional. |
 
 La línea base compiló y pasó 15 pruebas Maven.
+
+## Precisión de las fechas de movimiento
+
+El 1 de diciembre de 2026, la prueba de humo detectó que la fecha devuelta por POST difería de la leída por GET o PUT. Java generaba fracciones de segundo y MySQL almacenaba la columna DATETIME sin fracciones. El servidor ahora asigna la fecha con precisión de segundos antes de guardar y responder.
+
+## Recompilación con un JAR en uso
+
+El 1 de diciembre de 2026, Maven no pudo renombrar el JAR de Movimiento durante la fase de reempaquetado. Windows mantenía abierto el artefacto en la JVM en ejecución. Se detuvo el proceso de la copia y las comprobaciones intermedias posteriores arrancaron desde una copia de ejecución situada en logs.
