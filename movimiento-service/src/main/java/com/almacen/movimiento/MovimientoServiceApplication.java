@@ -8,8 +8,7 @@ import org.springframework.cloud.openfeign.EnableFeignClients;
 @EnableFeignClients
 public class MovimientoServiceApplication {
 
-	public static void main(String[] args) {
-		SpringApplication.run(MovimientoServiceApplication.class, args);
-	}
-
+    public static void main(String[] args) {
+        SpringApplication.run(MovimientoServiceApplication.class, args);
+    }
 }
