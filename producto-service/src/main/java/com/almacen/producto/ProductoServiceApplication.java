@@ -8,8 +8,7 @@ import org.springframework.cloud.openfeign.EnableFeignClients;
 @EnableFeignClients
 public class ProductoServiceApplication {
 
-	public static void main(String[] args) {
-		SpringApplication.run(ProductoServiceApplication.class, args);
-	}
-
+    public static void main(String[] args) {
+        SpringApplication.run(ProductoServiceApplication.class, args);
+    }
 }
