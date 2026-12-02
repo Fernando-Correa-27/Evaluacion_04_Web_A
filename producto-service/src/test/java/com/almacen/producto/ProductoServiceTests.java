@@ -10,6 +10,8 @@ import com.almacen.producto.model.UnidadMedida;
 import com.almacen.producto.repository.ProductoRepository;
 import com.almacen.producto.services.ProductoService;
 
+import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.*;
@@ -21,6 +23,7 @@ import java.math.BigDecimal;
 class ProductoServiceTests {
     @Mock ProductoRepository repository;
     @Mock ProveedorClient proveedorClient;
+    @Spy CircuitBreakerRegistry registry = CircuitBreakerRegistry.ofDefaults();
     @InjectMocks ProductoService service;
 
     private ProductoRequestDTO dto() {

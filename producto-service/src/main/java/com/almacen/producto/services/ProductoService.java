@@ -9,6 +9,10 @@ import com.almacen.producto.repository.ProductoRepository;
 
 import feign.FeignException;
 
+import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
+import io.github.resilience4j.circuitbreaker.CircuitBreaker;
+import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,10 +24,15 @@ import java.util.Map;
 public class ProductoService {
     private final ProductoRepository repository;
     private final ProveedorClient proveedorClient;
+    private final CircuitBreaker proveedorBreaker;
 
-    public ProductoService(ProductoRepository repository, ProveedorClient proveedorClient) {
+    public ProductoService(
+            ProductoRepository repository,
+            ProveedorClient proveedorClient,
+            CircuitBreakerRegistry registry) {
         this.repository = repository;
         this.proveedorClient = proveedorClient;
+        this.proveedorBreaker = registry.circuitBreaker("proveedorService");
     }
 
     @Transactional(readOnly = true)
@@ -97,7 +106,14 @@ public class ProductoService {
     }
 
     private ProveedorResumenDTO resumenProveedor(Long id) {
-        return ProveedorResumenDTO.de(obtenerProveedor(id));
+        try {
+            return ProveedorResumenDTO.de(obtenerProveedor(id));
+        } catch (ResourceNotFoundException e) {
+            return new ProveedorResumenDTO(false, null, null, null, e.getMessage());
+        } catch (ServiceUnavailableException e) {
+            return new ProveedorResumenDTO(
+                    false, null, null, null, "proveedor-service no disponible (fallback)");
+        }
     }
 
     private ProveedorDTO validarProveedor(Long id) {
@@ -110,12 +126,16 @@ public class ProductoService {
 
     private ProveedorDTO obtenerProveedor(Long id) {
         try {
-            return proveedorClient.obtener(id);
+            return proveedorBreaker.executeSupplier(() -> proveedorClient.obtener(id));
+        } catch (CallNotPermittedException e) {
+            throw new ServiceUnavailableException(
+                    "proveedor-service no disponible. No se puede validar el proveedor");
         } catch (FeignException e) {
             if (e.status() == 404) {
                 throw new ResourceNotFoundException("No existe el proveedor " + id);
             }
-            throw new ServiceUnavailableException("No fue posible consultar proveedor-service");
+            throw new ServiceUnavailableException(
+                    "proveedor-service no disponible. No se puede validar el proveedor");
         }
     }
 }

@@ -12,6 +12,8 @@ import com.almacen.movimiento.repository.MovimientoRepository;
 import com.almacen.movimiento.repository.ProductoSaldoRepository;
 import com.almacen.movimiento.services.MovimientoService;
 
+import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.*;
@@ -24,6 +26,7 @@ class MovimientoServiceTests {
     @Mock MovimientoRepository repository;
     @Mock ProductoClient productoClient;
     @Mock ProductoSaldoRepository productoSaldoRepository;
+    @Spy CircuitBreakerRegistry registry = CircuitBreakerRegistry.ofDefaults();
     @InjectMocks MovimientoService service;
 
     @Test

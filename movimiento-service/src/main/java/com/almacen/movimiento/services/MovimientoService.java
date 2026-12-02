@@ -11,6 +11,10 @@ import com.almacen.movimiento.repository.ProductoSaldoRepository;
 
 import feign.FeignException;
 
+import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
+import io.github.resilience4j.circuitbreaker.CircuitBreaker;
+import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,14 +30,17 @@ public class MovimientoService {
     private final MovimientoRepository repository;
     private final ProductoClient productoClient;
     private final ProductoSaldoRepository productoSaldoRepository;
+    private final CircuitBreaker productoBreaker;
 
     public MovimientoService(
             MovimientoRepository repository,
             ProductoClient productoClient,
-            ProductoSaldoRepository productoSaldoRepository) {
+            ProductoSaldoRepository productoSaldoRepository,
+            CircuitBreakerRegistry registry) {
         this.repository = repository;
         this.productoClient = productoClient;
         this.productoSaldoRepository = productoSaldoRepository;
+        this.productoBreaker = registry.circuitBreaker("productoService");
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -97,34 +104,44 @@ public class MovimientoService {
 
     @Transactional(readOnly = true)
     public List<MovimientoResponseDTO> historial(Long productoId, boolean incluirAnulados) {
-        obtenerProducto(productoId);
+        try {
+            obtenerProducto(productoId);
+        } catch (ServiceUnavailableException ignored) {
+            // Durante la caída, los movimientos siguen estando disponibles en la base local.
+        }
         return listar(productoId, null, null, null, incluirAnulados);
     }
 
     @Transactional(readOnly = true)
     public StockDTO stock(Long productoId) {
-        ProductoDTO producto = obtenerProducto(productoId);
-        long entradas = repository.entradas(productoId);
-        long salidas = repository.salidas(productoId);
-        long actual = entradas - salidas;
-        return new StockDTO(
+        ProductoDTO producto;
+        try {
+            producto = obtenerProducto(productoId);
+        } catch (ServiceUnavailableException e) {
+            producto = null;
+        }
+        return aStock(
                 productoId,
-                producto.nombre(),
-                entradas,
-                salidas,
-                actual,
-                producto.stockMinimo(),
-                actual < producto.stockMinimo());
+                producto,
+                repository.entradas(productoId),
+                repository.salidas(productoId));
     }
 
     @Transactional(readOnly = true)
     public List<StockDTO> stockTodos() {
         List<ProductoDTO> productos;
         try {
-            productos = productoClient.catalogoActivo();
-        } catch (FeignException e) {
-            throw new ServiceUnavailableException(
-                    "No fue posible consultar el catálogo de producto-service");
+            productos = productoBreaker.executeSupplier(productoClient::catalogoActivo);
+        } catch (FeignException | CallNotPermittedException e) {
+            return repository.resumenStock().stream()
+                    .map(
+                            resumen ->
+                                    aStock(
+                                            resumen.getProductoId(),
+                                            null,
+                                            resumen.getEntradas(),
+                                            resumen.getSalidas()))
+                    .toList();
         }
         Map<Long, MovimientoRepository.ResumenProducto> saldos =
                 repository.resumenStock().stream()
@@ -138,17 +155,24 @@ public class MovimientoService {
                             var resumen = saldos.get(producto.id());
                             long entradas = resumen == null ? 0 : resumen.getEntradas();
                             long salidas = resumen == null ? 0 : resumen.getSalidas();
-                            long actual = entradas - salidas;
-                            return new StockDTO(
-                                    producto.id(),
-                                    producto.nombre(),
-                                    entradas,
-                                    salidas,
-                                    actual,
-                                    producto.stockMinimo(),
-                                    actual < producto.stockMinimo());
+                            return aStock(producto.id(), producto, entradas, salidas);
                         })
                 .toList();
+    }
+
+    private StockDTO aStock(Long productoId, ProductoDTO producto, long entradas, long salidas) {
+        long actual = entradas - salidas;
+        if (producto == null) {
+            return new StockDTO(productoId, "No disponible", entradas, salidas, actual, null, null);
+        }
+        return new StockDTO(
+                productoId,
+                producto.nombre(),
+                entradas,
+                salidas,
+                actual,
+                producto.stockMinimo(),
+                actual < producto.stockMinimo());
     }
 
     private void bloquearSaldo(Long productoId) {
@@ -179,12 +203,16 @@ public class MovimientoService {
 
     private ProductoDTO obtenerProducto(Long id) {
         try {
-            return productoClient.obtener(id);
+            return productoBreaker.executeSupplier(() -> productoClient.obtener(id));
+        } catch (CallNotPermittedException e) {
+            throw new ServiceUnavailableException(
+                    "producto-service no disponible. No se puede validar el producto");
         } catch (FeignException e) {
             if (e.status() == 404) {
                 throw new ResourceNotFoundException("No existe el producto " + id);
             }
-            throw new ServiceUnavailableException("No fue posible consultar producto-service");
+            throw new ServiceUnavailableException(
+                    "producto-service no disponible. No se puede validar el producto");
         }
     }
 }

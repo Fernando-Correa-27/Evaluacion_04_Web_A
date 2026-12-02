@@ -17,3 +17,7 @@ El 1 de diciembre de 2026, Maven no pudo renombrar el JAR de Movimiento durante 
 ## URL del frontend en el perfil dev
 
 El 1 de diciembre de 2026, el Gateway rechazó una URI vacía al crear la ruta local. PowerShell había expandido el marcador de la variable al editar el YAML. La ruta de desarrollo lee FRONTEND_URL con su valor predeterminado directamente desde Spring.
+
+## Estado del circuito en Actuator
+
+El 1 de diciembre de 2026, la primera demostración obtuvo 404 en la ruta de salud por nombre de circuito. El módulo Resilience4j para Boot 4 publica la salud agregada en /actuator/health/circuitBreakers y el mapa de estados en /actuator/circuitbreakers. La demostración ahora lee el estado del mapa y decodifica el contenido de Actuator cuando PowerShell lo recibe como bytes.

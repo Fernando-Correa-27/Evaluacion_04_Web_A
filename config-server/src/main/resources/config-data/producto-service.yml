@@ -19,7 +19,28 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,circuitbreakers,circuitbreakerevents
+  health:
+    circuitbreakers:
+      enabled: true
+  endpoint:
+    health:
+      show-details: ${ACTUATOR_HEALTH_DETAILS:always}
+      probes:
+        enabled: true
+resilience4j:
+  circuitbreaker:
+    instances:
+      proveedorService:
+        register-health-indicator: true
+        sliding-window-size: 4
+        minimum-number-of-calls: 4
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 2
+        event-consumer-buffer-size: 50
+        ignore-exceptions:
+          - 'feign.FeignException$NotFound'
 ---
 spring:
   config:

@@ -6,5 +6,5 @@ public record StockDTO(
         long totalEntradas,
         long totalSalidas,
         long stockActual,
-        int stockMinimo,
-        boolean bajoMinimo) {}
+        Integer stockMinimo,
+        Boolean bajoMinimo) {}
