@@ -37,3 +37,7 @@ El 1 de diciembre de 2026, al quitar optional de la importación, los tests de S
 ## Visibilidad del registro en producción
 
 El 1 de diciembre de 2026, el registro de Producto devolvió 204 a Eureka, pero el script de arranque agotó su espera antes de que se actualizara la respuesta cacheada del registro. Se redujo a cinco segundos el intervalo de actualización de esa caché y se amplió la espera a 45 intentos. El servidor mantiene la autoprotección de Eureka en prod.
+
+## Sonda de Vite en Windows
+
+El 1 de diciembre de 2026, Vite inició en 127.0.0.1:5173, pero PowerShell agotaba la sonda a localhost en dos segundos. Se reprodujo un timeout de 2030 ms con localhost y HTTP 200 en 32 ms con 127.0.0.1. El script usa la dirección IPv4 en la comprobación de Vite.

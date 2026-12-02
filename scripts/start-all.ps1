@@ -83,7 +83,7 @@ try {
   for ($attempt = 0; $attempt -lt 30; $attempt++) {
     if ($ui.HasExited) { throw 'Vite terminó durante el arranque. Revisa logs/frontend-error.log.' }
     try {
-      if ((Invoke-WebRequest 'http://localhost:5173/' -TimeoutSec 2).StatusCode -eq 200) {
+      if ((Invoke-WebRequest 'http://127.0.0.1:5173/' -TimeoutSec 3).StatusCode -eq 200) {
         $frontendUp = $true
         break
       }
