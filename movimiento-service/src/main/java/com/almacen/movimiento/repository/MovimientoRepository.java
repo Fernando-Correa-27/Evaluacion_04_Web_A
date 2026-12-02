@@ -3,14 +3,25 @@ package com.almacen.movimiento.repository;
 import com.almacen.movimiento.model.Movimiento;
 import com.almacen.movimiento.model.TipoMovimiento;
 
+import jakarta.persistence.LockModeType;
+
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 public interface MovimientoRepository extends JpaRepository<Movimiento, Long> {
+    @Query("select m.productoId from Movimiento m where m.id = :id")
+    Optional<Long> buscarProductoId(Long id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select m from Movimiento m where m.id = :id")
+    Optional<Movimiento> bloquear(Long id);
+
     @Query(
             """
             select m from Movimiento m

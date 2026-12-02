@@ -7,10 +7,12 @@ import com.almacen.movimiento.mapper.MovimientoMapper;
 import com.almacen.movimiento.model.Movimiento;
 import com.almacen.movimiento.model.TipoMovimiento;
 import com.almacen.movimiento.repository.MovimientoRepository;
+import com.almacen.movimiento.repository.ProductoSaldoRepository;
 
 import feign.FeignException;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
@@ -20,18 +22,24 @@ import java.util.List;
 public class MovimientoService {
     private final MovimientoRepository repository;
     private final ProductoClient productoClient;
+    private final ProductoSaldoRepository productoSaldoRepository;
 
-    public MovimientoService(MovimientoRepository repository, ProductoClient productoClient) {
+    public MovimientoService(
+            MovimientoRepository repository,
+            ProductoClient productoClient,
+            ProductoSaldoRepository productoSaldoRepository) {
         this.repository = repository;
         this.productoClient = productoClient;
+        this.productoSaldoRepository = productoSaldoRepository;
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public MovimientoResponseDTO crear(MovimientoRequestDTO dto) {
         ProductoDTO producto = obtenerProducto(dto.productoId());
         if (!producto.activo()) {
             throw new UnprocessableException("El producto está inactivo");
         }
+        bloquearSaldo(dto.productoId());
         if (dto.tipo() == TipoMovimiento.SALIDA) {
             long disponible = saldo(dto.productoId());
             if (dto.cantidad() > disponible) {
@@ -63,14 +71,17 @@ public class MovimientoService {
 
     @Transactional
     public MovimientoResponseDTO actualizar(Long id, MovimientoObservacionDTO dto) {
-        Movimiento movimiento = buscar(id);
+        Movimiento movimiento = bloquearMovimiento(id);
         movimiento.setObservacion(dto.observacion());
         return MovimientoMapper.aRespuesta(movimiento);
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void anular(Long id) {
-        Movimiento movimiento = buscar(id);
+        Long productoId =
+                repository.buscarProductoId(id).orElseThrow(() -> movimientoInexistente(id));
+        bloquearSaldo(productoId);
+        Movimiento movimiento = bloquearMovimiento(id);
         if (movimiento.isAnulado()) {
             return;
         }
@@ -122,14 +133,30 @@ public class MovimientoService {
                 .toList();
     }
 
+    private void bloquearSaldo(Long productoId) {
+        productoSaldoRepository.asegurarFila(productoId);
+        productoSaldoRepository
+                .bloquear(productoId)
+                .orElseThrow(
+                        () ->
+                                new IllegalStateException(
+                                        "No se encontró la fila de control del producto"));
+    }
+
+    private Movimiento bloquearMovimiento(Long id) {
+        return repository.bloquear(id).orElseThrow(() -> movimientoInexistente(id));
+    }
+
+    private ResourceNotFoundException movimientoInexistente(Long id) {
+        return new ResourceNotFoundException("No existe el movimiento " + id);
+    }
+
     private long saldo(Long productoId) {
         return repository.entradas(productoId) - repository.salidas(productoId);
     }
 
     private Movimiento buscar(Long id) {
-        return repository
-                .findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("No existe el movimiento " + id));
+        return repository.findById(id).orElseThrow(() -> movimientoInexistente(id));
     }
 
     private ProductoDTO obtenerProducto(Long id) {

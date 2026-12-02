@@ -6,8 +6,10 @@ import static org.mockito.Mockito.*;
 import com.almacen.movimiento.client.ProductoClient;
 import com.almacen.movimiento.dto.*;
 import com.almacen.movimiento.exception.UnprocessableException;
+import com.almacen.movimiento.model.ProductoSaldo;
 import com.almacen.movimiento.model.TipoMovimiento;
 import com.almacen.movimiento.repository.MovimientoRepository;
+import com.almacen.movimiento.repository.ProductoSaldoRepository;
 import com.almacen.movimiento.services.MovimientoService;
 
 import org.junit.jupiter.api.Test;
@@ -15,14 +17,19 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.*;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.Optional;
+
 @ExtendWith(MockitoExtension.class)
 class MovimientoServiceTests {
     @Mock MovimientoRepository repository;
     @Mock ProductoClient productoClient;
+    @Mock ProductoSaldoRepository productoSaldoRepository;
     @InjectMocks MovimientoService service;
 
     @Test
     void registraEntrada() {
+        when(productoSaldoRepository.bloquear(1L))
+                .thenReturn(Optional.of(mock(ProductoSaldo.class)));
         when(productoClient.obtener(1L)).thenReturn(new ProductoDTO(1L, "SKU", "Arroz", 5, true));
         when(repository.save(any()))
                 .thenAnswer(
@@ -39,6 +46,8 @@ class MovimientoServiceTests {
 
     @Test
     void rechazaSalidaMayorQueStock() {
+        when(productoSaldoRepository.bloquear(1L))
+                .thenReturn(Optional.of(mock(ProductoSaldo.class)));
         when(productoClient.obtener(1L)).thenReturn(new ProductoDTO(1L, "SKU", "Arroz", 5, true));
         when(repository.entradas(1L)).thenReturn(3L);
         when(repository.salidas(1L)).thenReturn(1L);

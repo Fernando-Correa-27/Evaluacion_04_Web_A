@@ -25,3 +25,8 @@ SET @sql_anulado = IF(
 PREPARE agregar_anulado FROM @sql_anulado;
 EXECUTE agregar_anulado;
 DEALLOCATE PREPARE agregar_anulado;
+
+CREATE TABLE IF NOT EXISTS producto_saldo (
+  producto_id BIGINT NOT NULL,
+  PRIMARY KEY (producto_id)
+) ENGINE=InnoDB;
