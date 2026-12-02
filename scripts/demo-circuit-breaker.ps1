@@ -1,7 +1,8 @@
 param(
     [ValidateSet('proveedor-service','producto-service')][string]$Dependencia = 'proveedor-service',
     [switch]$EsperarCapturas,
-    [string]$ChromePath
+    [string]$ChromePath,
+    [string]$NewmanPath
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -19,7 +20,7 @@ if (-not $item) { throw "Inicia el entorno con scripts/start-all.ps1." }
 $envFile = Join-Path $root '.env'
 if (Test-Path -LiteralPath $envFile) {
     foreach ($line in Get-Content -LiteralPath $envFile) {
-        if ($line -match '^\s*(DB_USERNAME|DB_PASSWORD|DB_URL|SPRING_PROFILES_ACTIVE|CONFIG_SERVER_URL|EUREKA_URL)\s*=\s*(.*)\s*$') {
+        if ($line -match '^\s*(DB_USERNAME|DB_PASSWORD|DB_URL|DB_PROVEEDOR_URL|DB_PRODUCTO_URL|DB_MOVIMIENTO_URL|SPRING_PROFILES_ACTIVE|CONFIG_SERVER_URL|EUREKA_URL)\s*=\s*(.*)\s*$') {
             $name = $Matches[1]
             $value = $Matches[2].Trim().Trim('"').Trim("'")
             if (-not [Environment]::GetEnvironmentVariable($name,'Process')) {
@@ -153,6 +154,12 @@ try {
     Log "Circuit Breaker OPEN: $((ResponseText (Http GET "$consumer/actuator/circuitbreakers")))"
     Capture $url "06-$prefix-fallback.png"
     Capture "$consumer/actuator/health/circuitBreakers" "07-$prefix-actuator-open.png"
+    if ($NewmanPath) {
+        $newmanLog = Join-Path $dir "newman-fallback-$prefix.txt"
+        & $NewmanPath run docs/postman/Inventario-Almacen.postman_collection.json -e docs/postman/Inventario-Local.postman_environment.json --folder '06 Circuit Breaker' --folder 'Caída de servicios (503)' --env-var "cbMode=$prefix" --env-var "cbProductoId=$productId" --env-var "cbProveedorId=$vendorId" --env-var "runStamp=$stamp" --color off *> $newmanLog
+        if ($LASTEXITCODE) { throw "Newman falló durante la caída. Consulta $newmanLog." }
+        Log "Newman comprobó fallback y HTTP 503 durante la caída."
+    }
     if ($EsperarCapturas) {
         [void](Read-Host "Captura en Postman GET $url y presiona Entrar para recuperar el servicio")
     }

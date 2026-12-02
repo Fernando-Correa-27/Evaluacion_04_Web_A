@@ -1,16 +1,15 @@
-import { randomUUID } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 
 const output = new URL('../docs/postman/', import.meta.url);
-const collectionId = randomUUID();
-const environmentId = randomUUID();
+const collectionId = '833edb64-c05c-4130-b430-64034e5d612f';
+const environmentId = '5b7fc164-4d08-45c4-8238-c15460b475ec';
 const jsonScript = (lines) => ({ type: 'text/javascript', exec: lines });
 const tests = (lines) => [{ listen: 'test', script: jsonScript(lines) }];
-const postmanUrl = (path) => {
+const postmanUrl = (path, urlVariable) => {
   const [pathname, queryString] = path.split('?');
   const url = {
-    raw: `{{baseUrl}}${path}`,
-    host: ['{{baseUrl}}'],
+    raw: `{{${urlVariable}}}${path}`,
+    host: [`{{${urlVariable}}}`],
     path: pathname.split('/').filter(Boolean),
   };
   if (queryString) {
@@ -21,13 +20,16 @@ const postmanUrl = (path) => {
   }
   return url;
 };
-const request = (name, method, path, { body, assertions = [], preRequest = [] } = {}) => ({
+const request = (name, method, path, { body, assertions = [], preRequest = [], urlVariable = 'baseUrl', accept } = {}) => ({
   name,
   request: {
     method,
-    header: body ? [{ key: 'Content-Type', value: 'application/json' }] : [],
+    header: [
+      ...(body ? [{ key: 'Content-Type', value: 'application/json' }] : []),
+      ...(accept ? [{ key: 'Accept', value: accept }] : []),
+    ],
     ...(body ? { body: { mode: 'raw', raw: body, options: { raw: { language: 'json' } } } } : {}),
-    url: postmanUrl(path),
+    url: postmanUrl(path, urlVariable),
   },
   ...((assertions.length || preRequest.length) ? {
     event: [
@@ -286,7 +288,114 @@ const lifecycle = [
   }),
 ];
 
+const eureka = [
+  request('Eureka lista cuatro instancias UP', 'GET', '/eureka/apps', {
+    urlVariable: 'eurekaUrl',
+    accept: 'application/json',
+    assertions: [
+      expectStatus(200, 'Registro accesible'),
+      "pm.test('Gateway y tres servicios disponibles', () => { const apps = pm.response.json().applications.application; ['API-GATEWAY', 'PROVEEDOR-SERVICE', 'PRODUCTO-SERVICE', 'MOVIMIENTO-SERVICE'].forEach(name => pm.expect(apps.some(app => app.name === name && app.instance.some(instance => instance.status === 'UP'))).to.eql(true)); });",
+    ],
+  }),
+];
+
+const feign = [
+  request('Producto enriquecido con proveedor', 'GET', '/api/productos/{{productoId}}', {
+    assertions: [
+      expectStatus(200, 'Producto enriquecido'),
+      "pm.test('Feign aporta el documento, razón social y activo del proveedor', () => { const p = pm.response.json().proveedor; pm.expect(p.disponible).to.eql(true); pm.expect(p.documento).to.eql(pm.environment.get('documentoProveedor')); pm.expect(p.razonSocial).to.eql('Proveedor Postman actualizado'); pm.expect(p.activo).to.eql(true); });",
+    ],
+  }),
+  request('Stock individual incluye datos de producto', 'GET', '/api/movimientos/producto/{{productoId}}/stock', {
+    assertions: [
+      expectStatus(200, 'Stock enriquecido'),
+      "pm.test('Feign aporta nombre y mínimo', () => { const s = pm.response.json(); pm.expect(s.nombreProducto).to.include('Producto Postman actualizado'); pm.expect(s.stockMinimo).to.eql(Number(pm.environment.get('stockMinimo'))); });",
+    ],
+  }),
+  request('Catálogo de stock incluye un producto sin movimientos', 'GET', '/api/movimientos/stock', {
+    assertions: [
+      expectStatus(200, 'Catálogo de stock'),
+      "pm.test('Saldo cero y alerta para producto nuevo', () => { const s = pm.response.json().find(x => String(x.productoId) === pm.environment.get('productoSinMovimientosId')); pm.expect(s.stockActual).to.eql(0); pm.expect(s.bajoMinimo).to.eql(true); });",
+    ],
+  }),
+];
+
+const noMovementProduct = request('Crear producto sin movimientos', 'POST', '/api/productos', {
+  body: productBody({ codigo: 'ZERO-{{runStamp}}' }),
+  assertions: [
+    expectStatus(201, 'Segundo producto creado'),
+    "pm.environment.set('productoSinMovimientosId', String(pm.response.json().id));",
+  ],
+});
+
+const listProviders = request('Listar proveedores activos', 'GET', '/api/proveedores', {
+  assertions: [
+    expectStatus(200, 'Lista de proveedores'),
+    "pm.test('Contiene el proveedor creado', () => pm.expect(pm.response.json().some(p => String(p.id) === pm.environment.get('proveedorId'))).to.eql(true));",
+  ],
+});
+const listProducts = request('Listar productos activos', 'GET', '/api/productos', {
+  assertions: [
+    expectStatus(200, 'Lista de productos'),
+    "pm.test('El listado aporta el proveedor', () => pm.expect(pm.response.json().find(p => String(p.id) === pm.environment.get('productoId')).proveedor.disponible).to.eql(true));",
+  ],
+});
+
+const onlyDuring = (mode) => [
+  `if (pm.environment.get('cbMode') !== '${mode}') pm.execution.skipRequest();`,
+];
+const circuitBreaker = [
+  request('Circuito cerrado: se recibe el proveedor', 'GET', '/api/productos/{{productoId}}', {
+    preRequest: onlyDuring('normal'),
+    assertions: [
+      expectStatus(200, 'Proveedor disponible'),
+      "pm.test('Enriquecimiento en estado normal', () => pm.expect(pm.response.json().proveedor.disponible).to.eql(true));",
+    ],
+  }),
+  request('Circuito abierto: fallback de proveedor', 'GET', '/api/productos/{{cbProductoId}}', {
+    preRequest: onlyDuring('proveedor'),
+    assertions: [
+      expectStatus(200, 'Producto local disponible'),
+      "pm.test('El bloque de proveedor informa fallback', () => { const p = pm.response.json().proveedor; pm.expect(p.disponible).to.eql(false); pm.expect(p.mensaje).to.include('fallback'); });",
+    ],
+  }),
+  request('Circuito abierto: fallback de stock', 'GET', '/api/movimientos/producto/{{cbProductoId}}/stock', {
+    preRequest: onlyDuring('producto'),
+    assertions: [
+      expectStatus(200, 'Stock local disponible'),
+      "pm.test('Stock local con datos remotos degradados', () => { const s = pm.response.json(); pm.expect(s.stockActual).to.eql(2); pm.expect(s.nombreProducto).to.eql('No disponible'); pm.expect(s.bajoMinimo).to.eql(null); });",
+    ],
+  }),
+];
+
+const unavailable = [
+  request('503 al crear producto con proveedor caído', 'POST', '/api/productos', {
+    body: productBody({ codigo: 'FALLBACK-{{runStamp}}', proveedorId: '{{cbProveedorId}}' }),
+    preRequest: onlyDuring('proveedor'),
+    assertions: expectJsonError(503, 'Escritura sin validación rechazada'),
+  }),
+  request('503 al registrar movimiento con producto caído', 'POST', '/api/movimientos', {
+    body: '{"productoId":{{cbProductoId}},"tipo":"SALIDA","cantidad":1}',
+    preRequest: onlyDuring('producto'),
+    assertions: expectJsonError(503, 'Escritura sin validación rechazada'),
+  }),
+];
+
+const errors = [...providers.slice(3, 8), ...products.slice(3), ...movements.slice(10), { name: 'Caída de servicios (503)', item: unavailable }];
+const cleanup = [
+  lifecycle[0], lifecycle[1],
+  request('Desactivar producto sin movimientos', 'DELETE', '/api/productos/{{productoSinMovimientosId}}', {
+    assertions: [expectStatus(204, 'Baja lógica del segundo producto')],
+  }),
+  lifecycle[2], lifecycle[3],
+];
+
 const variables = [
+  ['eurekaUrl', 'http://localhost:8761'],
+  ['cbMode', 'normal'],
+  ['cbProductoId', ''],
+  ['cbProveedorId', ''],
+  ['productoSinMovimientosId', ''],
   ['baseUrl', 'http://localhost:8080'],
   ['runStamp', ''],
   ['documentoProveedor', ''],
@@ -317,15 +426,19 @@ const variables = [
 const collection = {
   info: {
     _postman_id: collectionId,
-    name: 'Inventario de almacén - Suite completa',
-    description: 'Pruebas CRUD, validaciones y movimientos de inventario. Usa variables del entorno Inventario-Local. Las claves se crean dinámicamente al empezar cada ejecución.',
+    name: 'Inventario de almacén - Evaluación 04',
+    description: 'Importa Inventario-Local. Ejecuta la suite completa con cbMode=normal. Para una caída, usa cbMode=proveedor o producto y ejecuta solo las solicitudes de fallback y 503, con los IDs del script de demostración.',
     schema: 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json',
   },
   item: [
-    { name: '01 Proveedores (CRUD y validación)', item: providers },
-    { name: '02 Productos (CRUD y referencias)', item: products },
-    { name: '03 Movimientos y stock', item: movements },
-    { name: '04 Bajas lógicas', item: lifecycle },
+    { name: '01 Eureka', item: eureka },
+    { name: '02 CRUD Proveedor', item: [...providers.slice(0, 3), listProviders, ...providers.slice(8)] },
+    { name: '03 CRUD Producto', item: [...products.slice(0, 3), noMovementProduct, listProducts] },
+    { name: '04 CRUD Movimiento', item: movements.slice(0, 10) },
+    { name: '05 OpenFeign', item: feign },
+    { name: '06 Circuit Breaker', item: circuitBreaker },
+    { name: '07 Errores HTTP', item: errors },
+    { name: '08 Bajas lógicas', item: cleanup },
   ],
 };
 
@@ -340,4 +453,5 @@ const environment = {
 await mkdir(output, { recursive: true });
 await writeFile(new URL('Inventario-Almacen.postman_collection.json', output), `${JSON.stringify(collection, null, 2)}\n`, 'utf8');
 await writeFile(new URL('Inventario-Local.postman_environment.json', output), `${JSON.stringify(environment, null, 2)}\n`, 'utf8');
-console.log(`Colección exportada con ${providers.length + products.length + movements.length + lifecycle.length} solicitudes y ${variables.length} variables de entorno.`);
+const countRequests = (items) => items.reduce((total, item) => total + (item.item ? countRequests(item.item) : 1), 0);
+console.log(`Colección exportada con ${countRequests(collection.item)} solicitudes y ${variables.length} variables de entorno.`);

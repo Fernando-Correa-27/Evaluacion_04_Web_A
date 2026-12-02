@@ -1,13 +1,52 @@
 {
   "info": {
-    "_postman_id": "4bcd7781-482a-4c7d-8128-689174ff46a1",
-    "name": "Inventario de almacén - Suite completa",
-    "description": "Pruebas CRUD, validaciones y movimientos de inventario. Usa variables del entorno Inventario-Local. Las claves se crean dinámicamente al empezar cada ejecución.",
+    "_postman_id": "833edb64-c05c-4130-b430-64034e5d612f",
+    "name": "Inventario de almacén - Evaluación 04",
+    "description": "Importa Inventario-Local. Ejecuta la suite completa con cbMode=normal. Para una caída, usa cbMode=proveedor o producto y ejecuta solo las solicitudes de fallback y 503, con los IDs del script de demostración.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
     {
-      "name": "01 Proveedores (CRUD y validación)",
+      "name": "01 Eureka",
+      "item": [
+        {
+          "name": "Eureka lista cuatro instancias UP",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{eurekaUrl}}/eureka/apps",
+              "host": [
+                "{{eurekaUrl}}"
+              ],
+              "path": [
+                "eureka",
+                "apps"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Registro accesible', () => pm.response.to.have.status(200));",
+                  "pm.test('Gateway y tres servicios disponibles', () => { const apps = pm.response.json().applications.application; ['API-GATEWAY', 'PROVEEDOR-SERVICE', 'PRODUCTO-SERVICE', 'MOVIMIENTO-SERVICE'].forEach(name => pm.expect(apps.some(app => app.name === name && app.instance.some(instance => instance.status === 'UP'))).to.eql(true)); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 CRUD Proveedor",
       "item": [
         {
           "name": "01 Crear proveedor",
@@ -144,105 +183,18 @@
           ]
         },
         {
-          "name": "04 Documento duplicado",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"documento\":\"{{documentoProveedor}}\",\"razonSocial\":\"Proveedor duplicado\",\"contacto\":\"Equipo Postman\",\"telefono\":\"555-0101\",\"email\":\"postman@example.test\",\"direccion\":\"Pruebas locales\"}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/api/proveedores",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "proveedores"
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Documento duplicado (409)', () => pm.response.to.have.status(409));",
-                  "pm.test('Respuesta JSON con mensaje', () => pm.expect(pm.response.json().message).to.be.a('string').and.not.empty);"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "05 Email inválido",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"documento\":\"MAIL-{{runStamp}}\",\"razonSocial\":\"Email inválido\",\"email\":\"{{emailInvalido}}\"}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/api/proveedores",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "proveedores"
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Email inválido rechazado (400)', () => pm.response.to.have.status(400));",
-                  "pm.test('Error de validación reportado', () => pm.expect(pm.response.json().errors.length).to.be.greaterThan(0));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "06 Proveedor inexistente",
+          "name": "Listar proveedores activos",
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/proveedores/{{idInexistente}}",
+              "raw": "{{baseUrl}}/api/proveedores",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "proveedores",
-                "{{idInexistente}}"
+                "proveedores"
               ]
             }
           },
@@ -252,82 +204,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Proveedor inexistente (404)', () => pm.response.to.have.status(404));",
-                  "pm.test('Respuesta JSON con mensaje', () => pm.expect(pm.response.json().message).to.be.a('string').and.not.empty);"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "07 Actualizar proveedor inexistente",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"documento\":\"{{documentoProveedorInexistente}}\",\"razonSocial\":\"Proveedor ausente\",\"contacto\":\"Equipo Postman\",\"telefono\":\"555-0101\",\"email\":\"postman@example.test\",\"direccion\":\"Pruebas locales\"}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/api/proveedores/{{idInexistente}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "proveedores",
-                "{{idInexistente}}"
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Actualización inexistente (404)', () => pm.response.to.have.status(404));",
-                  "pm.test('Respuesta JSON con mensaje', () => pm.expect(pm.response.json().message).to.be.a('string').and.not.empty);"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "08 Eliminar proveedor inexistente",
-          "request": {
-            "method": "DELETE",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/proveedores/{{idInexistente}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "proveedores",
-                "{{idInexistente}}"
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Eliminación inexistente (404)', () => pm.response.to.have.status(404));",
-                  "pm.test('Respuesta JSON con mensaje', () => pm.expect(pm.response.json().message).to.be.a('string').and.not.empty);"
+                  "pm.test('Lista de proveedores', () => pm.response.to.have.status(200));",
+                  "pm.test('Contiene el proveedor creado', () => pm.expect(pm.response.json().some(p => String(p.id) === pm.environment.get('proveedorId'))).to.eql(true));"
                 ]
               }
             }
@@ -408,7 +286,7 @@
       ]
     },
     {
-      "name": "02 Productos (CRUD y referencias)",
+      "name": "03 CRUD Producto",
       "item": [
         {
           "name": "11 Crear producto",
@@ -529,7 +407,7 @@
           ]
         },
         {
-          "name": "14 Código de producto duplicado",
+          "name": "Crear producto sin movimientos",
           "request": {
             "method": "POST",
             "header": [
@@ -540,7 +418,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"codigo\": \"{{codigoProducto}}\",\n  \"nombre\": \"Producto de prueba {{runStamp}}\",\n  \"descripcion\": \"Registro creado por la colección Postman\",\n  \"categoria\": \"Pruebas\",\n  \"unidadMedida\": \"{{unidadMedida}}\",\n  \"precioUnitario\": {{precioUnitario}},\n  \"stockMinimo\": {{stockMinimo}},\n  \"proveedorId\": {{proveedorId}}\n}",
+              "raw": "{\n  \"codigo\": \"ZERO-{{runStamp}}\",\n  \"nombre\": \"Producto de prueba {{runStamp}}\",\n  \"descripcion\": \"Registro creado por la colección Postman\",\n  \"categoria\": \"Pruebas\",\n  \"unidadMedida\": \"{{unidadMedida}}\",\n  \"precioUnitario\": {{precioUnitario}},\n  \"stockMinimo\": {{stockMinimo}},\n  \"proveedorId\": {{proveedorId}}\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -564,113 +442,26 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Código duplicado (409)', () => pm.response.to.have.status(409));",
-                  "pm.test('Respuesta JSON con mensaje', () => pm.expect(pm.response.json().message).to.be.a('string').and.not.empty);"
+                  "pm.test('Segundo producto creado', () => pm.response.to.have.status(201));",
+                  "pm.environment.set('productoSinMovimientosId', String(pm.response.json().id));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "15 Precio negativo",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"codigo\": \"{{codigoProductoInexistente}}\",\n  \"nombre\": \"Producto de prueba {{runStamp}}\",\n  \"descripcion\": \"Registro creado por la colección Postman\",\n  \"categoria\": \"Pruebas\",\n  \"unidadMedida\": \"{{unidadMedida}}\",\n  \"precioUnitario\": -1.00,\n  \"stockMinimo\": {{stockMinimo}},\n  \"proveedorId\": {{proveedorId}}\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/api/productos",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "productos"
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Precio negativo rechazado (400)', () => pm.response.to.have.status(400));",
-                  "pm.test('Error de validación reportado', () => pm.expect(pm.response.json().errors.length).to.be.greaterThan(0));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "16 Crear producto con proveedor inexistente",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"codigo\": \"{{codigoProductoInexistente}}\",\n  \"nombre\": \"Producto de prueba {{runStamp}}\",\n  \"descripcion\": \"Registro creado por la colección Postman\",\n  \"categoria\": \"Pruebas\",\n  \"unidadMedida\": \"{{unidadMedida}}\",\n  \"precioUnitario\": {{precioUnitario}},\n  \"stockMinimo\": {{stockMinimo}},\n  \"proveedorId\": {{idInexistente}}\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/api/productos",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "productos"
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Referencia de proveedor inexistente (404)', () => pm.response.to.have.status(404));",
-                  "pm.test('Respuesta JSON con mensaje', () => pm.expect(pm.response.json().message).to.be.a('string').and.not.empty);"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "17 Producto inexistente",
+          "name": "Listar productos activos",
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/productos/{{idInexistente}}",
+              "raw": "{{baseUrl}}/api/productos",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "productos",
-                "{{idInexistente}}"
+                "productos"
               ]
             }
           },
@@ -680,126 +471,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Producto inexistente (404)', () => pm.response.to.have.status(404));",
-                  "pm.test('Respuesta JSON con mensaje', () => pm.expect(pm.response.json().message).to.be.a('string').and.not.empty);"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "18 Actualizar producto inexistente",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"codigo\": \"{{codigoProductoInexistente}}\",\n  \"nombre\": \"Producto de prueba {{runStamp}}\",\n  \"descripcion\": \"Registro creado por la colección Postman\",\n  \"categoria\": \"Pruebas\",\n  \"unidadMedida\": \"{{unidadMedida}}\",\n  \"precioUnitario\": {{precioUnitario}},\n  \"stockMinimo\": {{stockMinimo}},\n  \"proveedorId\": {{proveedorId}}\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/api/productos/{{idInexistente}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "productos",
-                "{{idInexistente}}"
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Actualización inexistente (404)', () => pm.response.to.have.status(404));",
-                  "pm.test('Respuesta JSON con mensaje', () => pm.expect(pm.response.json().message).to.be.a('string').and.not.empty);"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "19 Eliminar producto inexistente",
-          "request": {
-            "method": "DELETE",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/productos/{{idInexistente}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "productos",
-                "{{idInexistente}}"
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Eliminación inexistente (404)', () => pm.response.to.have.status(404));",
-                  "pm.test('Respuesta JSON con mensaje', () => pm.expect(pm.response.json().message).to.be.a('string').and.not.empty);"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "20 Actualizar con proveedor inactivo",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"codigo\": \"{{codigoProducto}}\",\n  \"nombre\": \"Producto de prueba {{runStamp}}\",\n  \"descripcion\": \"Registro creado por la colección Postman\",\n  \"categoria\": \"Pruebas\",\n  \"unidadMedida\": \"{{unidadMedida}}\",\n  \"precioUnitario\": {{precioUnitario}},\n  \"stockMinimo\": {{stockMinimo}},\n  \"proveedorId\": {{proveedorInactivoId}}\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/api/productos/{{productoId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "productos",
-                "{{productoId}}"
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Proveedor inactivo rechazado (422)', () => pm.response.to.have.status(422));",
-                  "pm.test('Respuesta JSON con mensaje', () => pm.expect(pm.response.json().message).to.be.a('string').and.not.empty);"
+                  "pm.test('Lista de productos', () => pm.response.to.have.status(200));",
+                  "pm.test('El listado aporta el proveedor', () => pm.expect(pm.response.json().find(p => String(p.id) === pm.environment.get('productoId')).proveedor.disponible).to.eql(true));"
                 ]
               }
             }
@@ -808,7 +481,7 @@
       ]
     },
     {
-      "name": "03 Movimientos y stock",
+      "name": "04 CRUD Movimiento",
       "item": [
         {
           "name": "21 Registrar entrada",
@@ -1163,6 +836,699 @@
               }
             }
           ]
+        }
+      ]
+    },
+    {
+      "name": "05 OpenFeign",
+      "item": [
+        {
+          "name": "Producto enriquecido con proveedor",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/productos/{{productoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "productos",
+                "{{productoId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Producto enriquecido', () => pm.response.to.have.status(200));",
+                  "pm.test('Feign aporta el documento, razón social y activo del proveedor', () => { const p = pm.response.json().proveedor; pm.expect(p.disponible).to.eql(true); pm.expect(p.documento).to.eql(pm.environment.get('documentoProveedor')); pm.expect(p.razonSocial).to.eql('Proveedor Postman actualizado'); pm.expect(p.activo).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Stock individual incluye datos de producto",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/movimientos/producto/{{productoId}}/stock",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "movimientos",
+                "producto",
+                "{{productoId}}",
+                "stock"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Stock enriquecido', () => pm.response.to.have.status(200));",
+                  "pm.test('Feign aporta nombre y mínimo', () => { const s = pm.response.json(); pm.expect(s.nombreProducto).to.include('Producto Postman actualizado'); pm.expect(s.stockMinimo).to.eql(Number(pm.environment.get('stockMinimo'))); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Catálogo de stock incluye un producto sin movimientos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/movimientos/stock",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "movimientos",
+                "stock"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Catálogo de stock', () => pm.response.to.have.status(200));",
+                  "pm.test('Saldo cero y alerta para producto nuevo', () => { const s = pm.response.json().find(x => String(x.productoId) === pm.environment.get('productoSinMovimientosId')); pm.expect(s.stockActual).to.eql(0); pm.expect(s.bajoMinimo).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "06 Circuit Breaker",
+      "item": [
+        {
+          "name": "Circuito cerrado: se recibe el proveedor",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/productos/{{productoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "productos",
+                "{{productoId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get('cbMode') !== 'normal') pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Proveedor disponible', () => pm.response.to.have.status(200));",
+                  "pm.test('Enriquecimiento en estado normal', () => pm.expect(pm.response.json().proveedor.disponible).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Circuito abierto: fallback de proveedor",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/productos/{{cbProductoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "productos",
+                "{{cbProductoId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get('cbMode') !== 'proveedor') pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Producto local disponible', () => pm.response.to.have.status(200));",
+                  "pm.test('El bloque de proveedor informa fallback', () => { const p = pm.response.json().proveedor; pm.expect(p.disponible).to.eql(false); pm.expect(p.mensaje).to.include('fallback'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Circuito abierto: fallback de stock",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/movimientos/producto/{{cbProductoId}}/stock",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "movimientos",
+                "producto",
+                "{{cbProductoId}}",
+                "stock"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get('cbMode') !== 'producto') pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Stock local disponible', () => pm.response.to.have.status(200));",
+                  "pm.test('Stock local con datos remotos degradados', () => { const s = pm.response.json(); pm.expect(s.stockActual).to.eql(2); pm.expect(s.nombreProducto).to.eql('No disponible'); pm.expect(s.bajoMinimo).to.eql(null); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "07 Errores HTTP",
+      "item": [
+        {
+          "name": "04 Documento duplicado",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"documento\":\"{{documentoProveedor}}\",\"razonSocial\":\"Proveedor duplicado\",\"contacto\":\"Equipo Postman\",\"telefono\":\"555-0101\",\"email\":\"postman@example.test\",\"direccion\":\"Pruebas locales\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/proveedores",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "proveedores"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Documento duplicado (409)', () => pm.response.to.have.status(409));",
+                  "pm.test('Respuesta JSON con mensaje', () => pm.expect(pm.response.json().message).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 Email inválido",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"documento\":\"MAIL-{{runStamp}}\",\"razonSocial\":\"Email inválido\",\"email\":\"{{emailInvalido}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/proveedores",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "proveedores"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Email inválido rechazado (400)', () => pm.response.to.have.status(400));",
+                  "pm.test('Error de validación reportado', () => pm.expect(pm.response.json().errors.length).to.be.greaterThan(0));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 Proveedor inexistente",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/proveedores/{{idInexistente}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "proveedores",
+                "{{idInexistente}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Proveedor inexistente (404)', () => pm.response.to.have.status(404));",
+                  "pm.test('Respuesta JSON con mensaje', () => pm.expect(pm.response.json().message).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07 Actualizar proveedor inexistente",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"documento\":\"{{documentoProveedorInexistente}}\",\"razonSocial\":\"Proveedor ausente\",\"contacto\":\"Equipo Postman\",\"telefono\":\"555-0101\",\"email\":\"postman@example.test\",\"direccion\":\"Pruebas locales\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/proveedores/{{idInexistente}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "proveedores",
+                "{{idInexistente}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Actualización inexistente (404)', () => pm.response.to.have.status(404));",
+                  "pm.test('Respuesta JSON con mensaje', () => pm.expect(pm.response.json().message).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08 Eliminar proveedor inexistente",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/proveedores/{{idInexistente}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "proveedores",
+                "{{idInexistente}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Eliminación inexistente (404)', () => pm.response.to.have.status(404));",
+                  "pm.test('Respuesta JSON con mensaje', () => pm.expect(pm.response.json().message).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "14 Código de producto duplicado",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"{{codigoProducto}}\",\n  \"nombre\": \"Producto de prueba {{runStamp}}\",\n  \"descripcion\": \"Registro creado por la colección Postman\",\n  \"categoria\": \"Pruebas\",\n  \"unidadMedida\": \"{{unidadMedida}}\",\n  \"precioUnitario\": {{precioUnitario}},\n  \"stockMinimo\": {{stockMinimo}},\n  \"proveedorId\": {{proveedorId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/productos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "productos"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código duplicado (409)', () => pm.response.to.have.status(409));",
+                  "pm.test('Respuesta JSON con mensaje', () => pm.expect(pm.response.json().message).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15 Precio negativo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"{{codigoProductoInexistente}}\",\n  \"nombre\": \"Producto de prueba {{runStamp}}\",\n  \"descripcion\": \"Registro creado por la colección Postman\",\n  \"categoria\": \"Pruebas\",\n  \"unidadMedida\": \"{{unidadMedida}}\",\n  \"precioUnitario\": -1.00,\n  \"stockMinimo\": {{stockMinimo}},\n  \"proveedorId\": {{proveedorId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/productos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "productos"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Precio negativo rechazado (400)', () => pm.response.to.have.status(400));",
+                  "pm.test('Error de validación reportado', () => pm.expect(pm.response.json().errors.length).to.be.greaterThan(0));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "16 Crear producto con proveedor inexistente",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"{{codigoProductoInexistente}}\",\n  \"nombre\": \"Producto de prueba {{runStamp}}\",\n  \"descripcion\": \"Registro creado por la colección Postman\",\n  \"categoria\": \"Pruebas\",\n  \"unidadMedida\": \"{{unidadMedida}}\",\n  \"precioUnitario\": {{precioUnitario}},\n  \"stockMinimo\": {{stockMinimo}},\n  \"proveedorId\": {{idInexistente}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/productos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "productos"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Referencia de proveedor inexistente (404)', () => pm.response.to.have.status(404));",
+                  "pm.test('Respuesta JSON con mensaje', () => pm.expect(pm.response.json().message).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "17 Producto inexistente",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/productos/{{idInexistente}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "productos",
+                "{{idInexistente}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Producto inexistente (404)', () => pm.response.to.have.status(404));",
+                  "pm.test('Respuesta JSON con mensaje', () => pm.expect(pm.response.json().message).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "18 Actualizar producto inexistente",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"{{codigoProductoInexistente}}\",\n  \"nombre\": \"Producto de prueba {{runStamp}}\",\n  \"descripcion\": \"Registro creado por la colección Postman\",\n  \"categoria\": \"Pruebas\",\n  \"unidadMedida\": \"{{unidadMedida}}\",\n  \"precioUnitario\": {{precioUnitario}},\n  \"stockMinimo\": {{stockMinimo}},\n  \"proveedorId\": {{proveedorId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/productos/{{idInexistente}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "productos",
+                "{{idInexistente}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Actualización inexistente (404)', () => pm.response.to.have.status(404));",
+                  "pm.test('Respuesta JSON con mensaje', () => pm.expect(pm.response.json().message).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "19 Eliminar producto inexistente",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/productos/{{idInexistente}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "productos",
+                "{{idInexistente}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Eliminación inexistente (404)', () => pm.response.to.have.status(404));",
+                  "pm.test('Respuesta JSON con mensaje', () => pm.expect(pm.response.json().message).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "20 Actualizar con proveedor inactivo",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"{{codigoProducto}}\",\n  \"nombre\": \"Producto de prueba {{runStamp}}\",\n  \"descripcion\": \"Registro creado por la colección Postman\",\n  \"categoria\": \"Pruebas\",\n  \"unidadMedida\": \"{{unidadMedida}}\",\n  \"precioUnitario\": {{precioUnitario}},\n  \"stockMinimo\": {{stockMinimo}},\n  \"proveedorId\": {{proveedorInactivoId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/productos/{{productoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "productos",
+                "{{productoId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Proveedor inactivo rechazado (422)', () => pm.response.to.have.status(422));",
+                  "pm.test('Respuesta JSON con mensaje', () => pm.expect(pm.response.json().message).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "27 Cantidad cero",
@@ -1364,11 +1730,120 @@
               }
             }
           ]
+        },
+        {
+          "name": "Caída de servicios (503)",
+          "item": [
+            {
+              "name": "503 al crear producto con proveedor caído",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"codigo\": \"FALLBACK-{{runStamp}}\",\n  \"nombre\": \"Producto de prueba {{runStamp}}\",\n  \"descripcion\": \"Registro creado por la colección Postman\",\n  \"categoria\": \"Pruebas\",\n  \"unidadMedida\": \"{{unidadMedida}}\",\n  \"precioUnitario\": {{precioUnitario}},\n  \"stockMinimo\": {{stockMinimo}},\n  \"proveedorId\": {{cbProveedorId}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/productos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "productos"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.environment.get('cbMode') !== 'proveedor') pm.execution.skipRequest();"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Escritura sin validación rechazada', () => pm.response.to.have.status(503));",
+                      "pm.test('Respuesta JSON con mensaje', () => pm.expect(pm.response.json().message).to.be.a('string').and.not.empty);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "503 al registrar movimiento con producto caído",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"productoId\":{{cbProductoId}},\"tipo\":\"SALIDA\",\"cantidad\":1}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/movimientos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "movimientos"
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.environment.get('cbMode') !== 'producto') pm.execution.skipRequest();"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Escritura sin validación rechazada', () => pm.response.to.have.status(503));",
+                      "pm.test('Respuesta JSON con mensaje', () => pm.expect(pm.response.json().message).to.be.a('string').and.not.empty);"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
         }
       ]
     },
     {
-      "name": "04 Bajas lógicas",
+      "name": "08 Bajas lógicas",
       "item": [
         {
           "name": "32 Desactivar producto de prueba",
@@ -1437,6 +1912,35 @@
                 "exec": [
                   "pm.test('Producto inactivo rechazado (422)', () => pm.response.to.have.status(422));",
                   "pm.test('Respuesta JSON con mensaje', () => pm.expect(pm.response.json().message).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Desactivar producto sin movimientos",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/productos/{{productoSinMovimientosId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "productos",
+                "{{productoSinMovimientosId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Baja lógica del segundo producto', () => pm.response.to.have.status(204));"
                 ]
               }
             }
