@@ -25,3 +25,11 @@ El 1 de diciembre de 2026, la primera demostración obtuvo 404 en la ruta de sal
 ## Compatible con H2 para pruebas JPQL
 
 El 1 de diciembre de 2026, H2 rechazó DATETIME al crear la tabla en su modo estándar y la prueba de repositorio falló. La prueba JPA usa una base en memoria con MODE=MySQL y conserva ese datasource. La verificación de concurrencia se mantuvo contra MySQL 8.4.
+
+## Artefactos de pruebas al cambiar de JDK
+
+El 1 de diciembre de 2026, al ejecutar las pruebas con JDK 21, Maven reutilizó clases de Config Server y Eureka generadas por la línea base para JDK 25. La versión de bytecode impidió que Surefire las cargara. Se regeneraron los target con clean y se mantuvo Java 21 como objetivo de todos los módulos.
+
+## Configuración aislada en pruebas
+
+El 1 de diciembre de 2026, al quitar optional de la importación, los tests de Spring fallaron al desactivar el cliente mediante anotaciones. El import obligatorio seguía presente en el YAML de ejecución y el resolutor estándar no reconocía la ubicación configserver. Se añadió un YAML de prueba al classpath de Maven para iniciar esos contextos sin Config Server ni Eureka.

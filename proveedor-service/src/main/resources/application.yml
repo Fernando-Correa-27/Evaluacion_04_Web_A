@@ -2,4 +2,16 @@ spring:
   application:
     name: proveedor-service
   config:
-    import: optional:configserver:http://localhost:8888
+    import: "configserver:${CONFIG_SERVER_URL:http://localhost:8888}"
+  profiles:
+    default: dev
+  cloud:
+    config:
+      fail-fast: true
+      request-connect-timeout: 1500
+      request-read-timeout: 3000
+      retry:
+        max-attempts: 6
+        initial-interval: 1000
+        max-interval: 2500
+        multiplier: 1.5
