@@ -1,0 +1,41 @@
+newman
+
+Inventario de almacén - Evaluación 04
+
+□ 06 Circuit Breaker
+└ Circuito cerrado: se recibe el proveedor
+
+└ Circuito abierto: fallback de proveedor
+
+└ Circuito abierto: fallback de stock
+  GET http://localhost:8080/api/movimientos/producto/32/stock [200 OK, 336B, 57ms]
+  √  Stock local disponible
+  √  Stock local con datos remotos degradados
+
+□ 07 Errores HTTP / Caída de servicios (503)
+└ 503 al crear producto con proveedor caído
+
+└ 503 al registrar movimiento con producto caído
+  POST http://localhost:8080/api/movimientos [503 Service Unavailable, 422B, 17ms]
+  √  Escritura sin validación rechazada
+  √  Respuesta JSON con mensaje
+
+┌─────────────────────────┬───────────────────┬──────────────────┐
+│                         │          executed │           failed │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│              iterations │                 1 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│                requests │                 2 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│            test-scripts │                 2 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│      prerequest-scripts │                 5 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│              assertions │                 4 │                0 │
+├─────────────────────────┴───────────────────┴──────────────────┤
+│ total run duration: 357ms                                      │
+├────────────────────────────────────────────────────────────────┤
+│ total data received: 338B (approx)                             │
+├────────────────────────────────────────────────────────────────┤
+│ average response time: 37ms [min: 17ms, max: 57ms, s.d.: 20ms] │
+└────────────────────────────────────────────────────────────────┘

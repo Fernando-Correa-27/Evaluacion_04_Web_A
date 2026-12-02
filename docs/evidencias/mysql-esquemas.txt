@@ -1,0 +1,4 @@
+bd_movimiento	movimiento
+bd_movimiento	producto_saldo
+bd_producto	producto
+bd_proveedor	proveedor

@@ -1,0 +1,12 @@
+Docker Compose version v2.40.3
+docker compose config --quiet: salida 0
+Servicios resueltos:
+config-server
+eureka-server
+mysql
+movimiento-service
+producto-service
+proveedor-service
+api-gateway
+frontend
+Ejecución de contenedores pendiente por falta de Docker Engine en este equipo.

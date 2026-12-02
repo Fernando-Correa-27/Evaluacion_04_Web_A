@@ -1,0 +1,11 @@
+config-server UP en :8888
+eureka-server UP en :8761
+proveedor-service UP en :8081
+PROVEEDOR-SERVICE registrado UP en Eureka
+producto-service UP en :8082
+PRODUCTO-SERVICE registrado UP en Eureka
+movimiento-service UP en :8083
+MOVIMIENTO-SERVICE registrado UP en Eureka
+api-gateway UP en :8080
+API-GATEWAY registrado UP en Eureka
+Frontend iniciado en http://localhost:5173

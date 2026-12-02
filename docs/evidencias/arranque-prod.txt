@@ -1,0 +1,43 @@
+config-server UP en :8888
+eureka-server UP en :8761
+proveedor-service UP en :8081
+PROVEEDOR-SERVICE registrado UP en Eureka
+producto-service UP en :8082
+PRODUCTO-SERVICE registrado UP en Eureka
+movimiento-service UP en :8083
+MOVIMIENTO-SERVICE registrado UP en Eureka
+api-gateway UP en :8080
+API-GATEWAY registrado UP en Eureka
+Frontend iniciado en http://localhost:5173
+Gateway / en prod: HTTP 404.
+CORS prod: HTTP 200 para el origen configurado.
+OK Crear proveedor (201)
+OK Crear producto (201)
+OK Registrar entrada (201)
+OK Registrar salida (201)
+OK Consultar stock (200)
+OK stock final (70)
+OK Rechazar cantidad cero (400)
+OK Rechazar cantidad negativa (400)
+OK Rechazar stock insuficiente (422)
+OK Producto de movimiento inexistente (404)
+OK Proveedor inexistente (404)
+OK Actualizar proveedor inexistente (404)
+OK Desactivar proveedor inexistente (404)
+OK Producto inexistente (404)
+OK Actualizar producto inexistente (404)
+OK Desactivar producto inexistente (404)
+OK Documento duplicado (409)
+OK Código de producto duplicado (409)
+OK Crear proveedor para validar inactivo (201)
+OK Baja lógica de proveedor (204)
+OK Rechazar proveedor inactivo (422)
+OK Consultar historial (200)
+OK Editar observación (200)
+OK Impedir anulación con stock negativo (422)
+OK Anular salida (204)
+OK Repetir anulación (204)
+OK Baja lógica de producto (204)
+OK Rechazar movimiento de producto inactivo (422)
+OK Eureka: gateway y tres servicios en UP
+Prueba de humo completa.

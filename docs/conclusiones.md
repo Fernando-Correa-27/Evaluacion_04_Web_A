@@ -1,17 +1,10 @@
 # Conclusiones
 
-**Borrador para revisar por el estudiante.** Ajusta estas conclusiones después de ejecutar el sistema en tu equipo y antes de entregar.
-
-1. Aprendí que cada microservicio debe ser dueño de sus datos. Producto y movimiento consultan la API del servicio responsable del identificador y no leen tablas de otras bases.
-
-2. Entendí que una referencia entre servicios se valida con una llamada REST. Si el proveedor no existe o está inactivo, el producto no se guarda y la API informa el estado correspondiente.
-
-3. Aprendí a validar los datos en dos capas: Bean Validation responde errores claros desde la API y las restricciones SQL protegen la base si otra vía intenta guardar cantidades inválidas.
-
-4. Comprendí por qué el stock se calcula con el historial de entradas y salidas. Así hay un único registro de verdad y no hace falta sincronizar contadores en varias bases.
-
-5. La baja lógica permite conservar el historial. Un producto o proveedor desactivado deja de aparecer en listados normales sin borrar los registros relacionados.
+1. El Gateway centraliza las operaciones de los tres dominios en un puerto. Eureka resuelve los nombres de los servicios y muestra el Gateway y los tres clientes de dominio registrados.
+2. OpenFeign enriquece el catálogo de Producto con el proveedor y el stock de Movimiento con el nombre y mínimo del producto. La consulta general incorpora los activos con saldo cero mediante una sola llamada al catálogo.
+3. La anulación lógica preserva el historial y modifica el saldo. La prueba con MySQL confirmó que, de ocho salidas de cuatro unidades frente a diez disponibles, se aceptaron dos y se rechazaron seis. El saldo quedó en dos.
+4. Resilience4j mantuvo disponibles las lecturas basadas en datos locales durante las caídas. Las escrituras dependientes devolvieron 503. Actuator permitió observar la apertura, el estado de prueba y el cierre.
 
 ## Dificultad y solución
 
-Al generar los proyectos con Spring Initializr, el identificador `config-server` que sugería el borrador del prompt no era válido. Consulté los identificadores publicados por Initializr y usé `cloud-config-server`, `cloud-eureka-server` y los demás IDs actuales; así se generaron los seis módulos con sus dependencias correctas. Revisa esta dificultad y sustituye el texto si tu ejecución tuvo otra.
+La prueba de humo detectó que el alta de un movimiento devolvía una fecha con fracciones de segundo y la lectura posterior devolvía la precisión de la columna DATETIME. Se reprodujo con POST y GET por el Gateway. La aplicación genera la fecha con precisión de segundos antes de persistirla. La prueba verifica que la fecha inicial se conserva incluso al editar la observación. [Bitácora](bitacora.md).

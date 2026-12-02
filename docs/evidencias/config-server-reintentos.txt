@@ -1,0 +1,14 @@
+Prueba contra Config Server inaccesible. Peticiones registradas: 12. Intentos máximos por carga: 6.
+2026-12-01T19:56:30.600-05:00  INFO 18632 --- [api-gateway] [           main] o.s.c.c.c.ConfigServerConfigDataLoader   : Fetching config from server at : http://127.0.0.1:18988
+2026-12-01T19:56:30.606-05:00  INFO 18632 --- [api-gateway] [           main] o.s.c.c.c.ConfigServerConfigDataLoader   : Fetching config from server at : http://127.0.0.1:18988
+2026-12-01T19:56:30.607-05:00  INFO 18632 --- [api-gateway] [           main] o.s.c.c.c.ConfigServerConfigDataLoader   : Fetching config from server at : http://127.0.0.1:18988
+2026-12-01T19:56:30.607-05:00  INFO 18632 --- [api-gateway] [           main] o.s.c.c.c.ConfigServerConfigDataLoader   : Fetching config from server at : http://127.0.0.1:18988
+2026-12-01T19:56:30.607-05:00  INFO 18632 --- [api-gateway] [           main] o.s.c.c.c.ConfigServerConfigDataLoader   : Fetching config from server at : http://127.0.0.1:18988
+2026-12-01T19:56:30.607-05:00  INFO 18632 --- [api-gateway] [           main] o.s.c.c.c.ConfigServerConfigDataLoader   : Fetching config from server at : http://127.0.0.1:18988
+2026-12-01T19:56:30.609-05:00  INFO 18632 --- [api-gateway] [           main] o.s.c.c.c.ConfigServerConfigDataLoader   : Fetching config from server at : http://127.0.0.1:18988
+2026-12-01T19:56:30.609-05:00  INFO 18632 --- [api-gateway] [           main] o.s.c.c.c.ConfigServerConfigDataLoader   : Fetching config from server at : http://127.0.0.1:18988
+2026-12-01T19:56:30.609-05:00  INFO 18632 --- [api-gateway] [           main] o.s.c.c.c.ConfigServerConfigDataLoader   : Fetching config from server at : http://127.0.0.1:18988
+2026-12-01T19:56:30.610-05:00  INFO 18632 --- [api-gateway] [           main] o.s.c.c.c.ConfigServerConfigDataLoader   : Fetching config from server at : http://127.0.0.1:18988
+2026-12-01T19:56:30.610-05:00  INFO 18632 --- [api-gateway] [           main] o.s.c.c.c.ConfigServerConfigDataLoader   : Fetching config from server at : http://127.0.0.1:18988
+2026-12-01T19:56:30.610-05:00  INFO 18632 --- [api-gateway] [           main] o.s.c.c.c.ConfigServerConfigDataLoader   : Fetching config from server at : http://127.0.0.1:18988
+org.springframework.cloud.config.client.ConfigClientFailFastException: Could not locate PropertySource and the fail fast property is set, failing

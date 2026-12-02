@@ -1,0 +1,6 @@
+01-eureka-servicios-up.png
+02-crud-gateway-stock.png
+03-frontend-kardex.png
+Kardex verificado: creación 201, edición 200, anulación 204 e historial de auditoría.
+04-newman-reporte.png
+08-actuator-circuitbreaker-cerrado.png
