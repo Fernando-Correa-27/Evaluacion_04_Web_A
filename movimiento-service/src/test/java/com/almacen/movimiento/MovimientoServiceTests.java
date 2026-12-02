@@ -32,8 +32,7 @@ class MovimientoServiceTests {
                             return m;
                         });
         var saved =
-                service.crear(
-                        new MovimientoRequestDTO(1L, TipoMovimiento.ENTRADA, 10, null, "Compra"));
+                service.crear(new MovimientoRequestDTO(1L, TipoMovimiento.ENTRADA, 10, "Compra"));
         assertEquals(4L, saved.id());
         assertEquals(10, saved.cantidad());
     }
@@ -45,10 +44,7 @@ class MovimientoServiceTests {
         when(repository.salidas(1L)).thenReturn(1L);
         assertThrows(
                 UnprocessableException.class,
-                () ->
-                        service.crear(
-                                new MovimientoRequestDTO(
-                                        1L, TipoMovimiento.SALIDA, 5, null, null)));
+                () -> service.crear(new MovimientoRequestDTO(1L, TipoMovimiento.SALIDA, 5, null)));
         verify(repository, never()).save(any());
     }
 

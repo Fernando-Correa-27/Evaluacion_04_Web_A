@@ -120,7 +120,7 @@ Los ejemplos usan `http://localhost:8080`. Las mismas rutas están disponibles d
 |---|---|
 | Proveedor | `GET/POST /api/proveedores`, `GET/PUT/DELETE /api/proveedores/{id}` |
 | Producto | `GET/POST /api/productos`, `GET/PUT/DELETE /api/productos/{id}` |
-| Movimiento | `POST /api/movimientos`, `GET /api/movimientos`, `GET /api/movimientos/{id}`, `GET /api/movimientos/producto/{productoId}`, `GET /api/movimientos/producto/{productoId}/stock`, `GET /api/movimientos/stock` |
+| Movimiento | `POST /api/movimientos`, `GET /api/movimientos`, `GET/PUT/DELETE /api/movimientos/{id}`, `GET /api/movimientos/producto/{productoId}`, `GET /api/movimientos/producto/{productoId}/stock`, `GET /api/movimientos/stock` |
 
 Ejemplo de movimiento:
 
@@ -129,12 +129,11 @@ Ejemplo de movimiento:
   "productoId": 1,
   "tipo": "ENTRADA",
   "cantidad": 50,
-  "fecha": "2026-11-04T10:30:00",
   "observacion": "Compra inicial"
 }
 ```
 
-El campo `fecha` es opcional; si se omite el servicio asigna la hora local. La cantidad debe ser mayor que cero.
+El servicio asigna la fecha de registro. PUT admite únicamente la observación. DELETE anula el movimiento y devuelve 422 si anular una entrada dejaría saldo negativo. Los listados admiten `?incluirAnulados=true` para auditoría. La cantidad debe ser mayor que cero.
 
 | HTTP | Significado |
 |---:|---|
@@ -151,7 +150,7 @@ El campo `fecha` es opcional; si se omite el servicio asigna la hora local. La c
 
 - Stock calculado como entradas menos salidas; no se almacena un contador adicional.
 - Proveedor y producto se desactivan con baja lógica; listados muestran activos por defecto y aceptan `?activo=false`.
-- Los movimientos son inmutables. Una corrección se registra con un movimiento contrario y observación.
+- El producto, tipo, cantidad y fecha del movimiento se conservan. La observación se puede editar y una anulación conserva el movimiento en la base.
 - Las referencias remotas usan IDs lógicos y REST/Feign, sin relación JPA ni clave foránea entre servicios.
 - La API devuelve 404 cuando la referencia consultada no existe; una referencia inactiva o saldo insuficiente devuelve 422.
 - MySQL refuerza las reglas de cantidad y valores no negativos con `CHECK`.

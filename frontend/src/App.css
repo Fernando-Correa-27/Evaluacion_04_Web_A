@@ -600,3 +600,23 @@ td small.sub {
     padding: 4px;
   }
 }
+
+.movement-history-filter,
+.movement-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.movement-history-filter {
+  margin: 12px 16px;
+}
+
+.movement-history-filter input {
+  width: auto;
+}
+
+.movement-actions {
+  margin-top: 8px;
+}

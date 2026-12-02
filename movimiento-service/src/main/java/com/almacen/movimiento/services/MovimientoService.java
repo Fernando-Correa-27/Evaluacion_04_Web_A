@@ -4,7 +4,8 @@ import com.almacen.movimiento.client.ProductoClient;
 import com.almacen.movimiento.dto.*;
 import com.almacen.movimiento.exception.*;
 import com.almacen.movimiento.mapper.MovimientoMapper;
-import com.almacen.movimiento.model.*;
+import com.almacen.movimiento.model.Movimiento;
+import com.almacen.movimiento.model.TipoMovimiento;
 import com.almacen.movimiento.repository.MovimientoRepository;
 
 import feign.FeignException;
@@ -28,83 +29,116 @@ public class MovimientoService {
     @Transactional
     public MovimientoResponseDTO crear(MovimientoRequestDTO dto) {
         ProductoDTO producto = obtenerProducto(dto.productoId());
-        if (!producto.activo()) throw new UnprocessableException("El producto está inactivo");
+        if (!producto.activo()) {
+            throw new UnprocessableException("El producto está inactivo");
+        }
         if (dto.tipo() == TipoMovimiento.SALIDA) {
-            long disponible =
-                    repository.entradas(dto.productoId()) - repository.salidas(dto.productoId());
-            if (dto.cantidad() > disponible)
+            long disponible = saldo(dto.productoId());
+            if (dto.cantidad() > disponible) {
                 throw new UnprocessableException("Stock insuficiente. Disponible: " + disponible);
+            }
         }
         return MovimientoMapper.aRespuesta(repository.save(MovimientoMapper.aEntidad(dto)));
     }
 
     @Transactional(readOnly = true)
     public List<MovimientoResponseDTO> listar(
-            Long productoId, TipoMovimiento tipo, LocalDateTime desde, LocalDateTime hasta) {
-        if (desde != null && hasta != null && hasta.isBefore(desde))
+            Long productoId,
+            TipoMovimiento tipo,
+            LocalDateTime desde,
+            LocalDateTime hasta,
+            boolean incluirAnulados) {
+        if (desde != null && hasta != null && hasta.isBefore(desde)) {
             throw new IllegalArgumentException("hasta debe ser igual o posterior a desde");
-        return repository.filtrar(productoId, tipo, desde, hasta).stream()
+        }
+        return repository.filtrar(productoId, tipo, desde, hasta, incluirAnulados).stream()
                 .map(MovimientoMapper::aRespuesta)
                 .toList();
     }
 
     @Transactional(readOnly = true)
     public MovimientoResponseDTO obtener(Long id) {
-        return repository
-                .findById(id)
-                .map(MovimientoMapper::aRespuesta)
-                .orElseThrow(() -> new ResourceNotFoundException("No existe el movimiento " + id));
+        return MovimientoMapper.aRespuesta(buscar(id));
+    }
+
+    @Transactional
+    public MovimientoResponseDTO actualizar(Long id, MovimientoObservacionDTO dto) {
+        Movimiento movimiento = buscar(id);
+        movimiento.setObservacion(dto.observacion());
+        return MovimientoMapper.aRespuesta(movimiento);
+    }
+
+    @Transactional
+    public void anular(Long id) {
+        Movimiento movimiento = buscar(id);
+        if (movimiento.isAnulado()) {
+            return;
+        }
+        if (movimiento.getTipo() == TipoMovimiento.ENTRADA
+                && movimiento.getCantidad() > saldo(movimiento.getProductoId())) {
+            throw new UnprocessableException("Anular la entrada dejaría el stock negativo");
+        }
+        movimiento.setAnulado(true);
     }
 
     @Transactional(readOnly = true)
-    public List<MovimientoResponseDTO> historial(Long productoId) {
+    public List<MovimientoResponseDTO> historial(Long productoId, boolean incluirAnulados) {
         obtenerProducto(productoId);
-        return repository.findByProductoIdOrderByFechaDesc(productoId).stream()
-                .map(MovimientoMapper::aRespuesta)
-                .toList();
+        return listar(productoId, null, null, null, incluirAnulados);
     }
 
     @Transactional(readOnly = true)
     public StockDTO stock(Long productoId) {
-        ProductoDTO p = obtenerProducto(productoId);
-        long entradas = repository.entradas(productoId),
-                salidas = repository.salidas(productoId),
-                actual = entradas - salidas;
+        ProductoDTO producto = obtenerProducto(productoId);
+        long entradas = repository.entradas(productoId);
+        long salidas = repository.salidas(productoId);
+        long actual = entradas - salidas;
         return new StockDTO(
                 productoId,
-                p.nombre(),
+                producto.nombre(),
                 entradas,
                 salidas,
                 actual,
-                p.stockMinimo(),
-                actual < p.stockMinimo());
+                producto.stockMinimo(),
+                actual < producto.stockMinimo());
     }
 
     @Transactional(readOnly = true)
     public List<StockDTO> stockTodos() {
         return repository.resumenStock().stream()
                 .map(
-                        r -> {
-                            ProductoDTO p = obtenerProducto(r.getProductoId());
-                            long actual = r.getEntradas() - r.getSalidas();
+                        resumen -> {
+                            ProductoDTO producto = obtenerProducto(resumen.getProductoId());
+                            long actual = resumen.getEntradas() - resumen.getSalidas();
                             return new StockDTO(
-                                    r.getProductoId(),
-                                    p.nombre(),
-                                    r.getEntradas(),
-                                    r.getSalidas(),
+                                    resumen.getProductoId(),
+                                    producto.nombre(),
+                                    resumen.getEntradas(),
+                                    resumen.getSalidas(),
                                     actual,
-                                    p.stockMinimo(),
-                                    actual < p.stockMinimo());
+                                    producto.stockMinimo(),
+                                    actual < producto.stockMinimo());
                         })
                 .toList();
+    }
+
+    private long saldo(Long productoId) {
+        return repository.entradas(productoId) - repository.salidas(productoId);
+    }
+
+    private Movimiento buscar(Long id) {
+        return repository
+                .findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("No existe el movimiento " + id));
     }
 
     private ProductoDTO obtenerProducto(Long id) {
         try {
             return productoClient.obtener(id);
         } catch (FeignException e) {
-            if (e.status() == 404)
+            if (e.status() == 404) {
                 throw new ResourceNotFoundException("No existe el producto " + id);
+            }
             throw new ServiceUnavailableException("No fue posible consultar producto-service");
         }
     }

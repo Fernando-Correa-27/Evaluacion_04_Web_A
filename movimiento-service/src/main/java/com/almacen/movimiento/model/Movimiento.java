@@ -81,4 +81,15 @@ public class Movimiento {
     public void setObservacion(String v) {
         observacion = v;
     }
+
+    @Column(nullable = false)
+    private boolean anulado;
+
+    public boolean isAnulado() {
+        return anulado;
+    }
+
+    public void setAnulado(boolean anulado) {
+        this.anulado = anulado;
+    }
 }

@@ -1,6 +1,6 @@
 {
   "info": {
-    "_postman_id": "95338d74-59b3-444a-b154-5e41fdac1acf",
+    "_postman_id": "4bcd7781-482a-4c7d-8128-689174ff46a1",
     "name": "Inventario de almacén - Suite completa",
     "description": "Pruebas CRUD, validaciones y movimientos de inventario. Usa variables del entorno Inventario-Local. Las claves se crean dinámicamente al empezar cada ejecución.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
@@ -1019,6 +1019,146 @@
                 "exec": [
                   "pm.test('Movimiento encontrado (200)', () => pm.response.to.have.status(200));",
                   "pm.test('El movimiento corresponde al producto', () => pm.expect(String(pm.response.json().productoId)).to.eql(pm.environment.get('productoId')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "26a Editar observación",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"observacion\":\"Observación corregida\",\"cantidad\":999}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/movimientos/{{movimientoEntradaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "movimientos",
+                "{{movimientoEntradaId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Observación actualizada (200)', () => pm.response.to.have.status(200));",
+                  "pm.test('Solo cambia observación', () => { const m = pm.response.json(); pm.expect(m.observacion).to.eql('Observación corregida'); pm.expect(m.cantidad).to.eql(Number(pm.environment.get('cantidadEntrada'))); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "26b Rechazar anulación de entrada que deja stock negativo",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/movimientos/{{movimientoEntradaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "movimientos",
+                "{{movimientoEntradaId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Anulación impediría cubrir las salidas (422)', () => pm.response.to.have.status(422));",
+                  "pm.test('Respuesta JSON con mensaje', () => pm.expect(pm.response.json().message).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "26c Anular salida",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/movimientos/{{movimientoSalidaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "movimientos",
+                "{{movimientoSalidaId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Salida anulada (204)', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "26d Consultar historial con anulados",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/movimientos/producto/{{productoId}}?incluirAnulados=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "movimientos",
+                "producto",
+                "{{productoId}}"
+              ],
+              "query": [
+                {
+                  "key": "incluirAnulados",
+                  "value": "true"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Historial con anulados (200)', () => pm.response.to.have.status(200));",
+                  "pm.test('Incluye la salida anulada', () => pm.expect(pm.response.json().some(m => m.anulado && String(m.id) === pm.environment.get('movimientoSalidaId'))).to.eql(true));"
                 ]
               }
             }

@@ -224,6 +224,25 @@ const movements = [
       "pm.test('El movimiento corresponde al producto', () => pm.expect(String(pm.response.json().productoId)).to.eql(pm.environment.get('productoId')));",
     ],
   }),
+  request('26a Editar observación', 'PUT', '/api/movimientos/{{movimientoEntradaId}}', {
+    body: '{"observacion":"Observación corregida","cantidad":999}',
+    assertions: [
+      expectStatus(200, 'Observación actualizada (200)'),
+      "pm.test('Solo cambia observación', () => { const m = pm.response.json(); pm.expect(m.observacion).to.eql('Observación corregida'); pm.expect(m.cantidad).to.eql(Number(pm.environment.get('cantidadEntrada'))); });",
+    ],
+  }),
+  request('26b Rechazar anulación de entrada que deja stock negativo', 'DELETE', '/api/movimientos/{{movimientoEntradaId}}', {
+    assertions: expectJsonError(422, 'Anulación impediría cubrir las salidas (422)'),
+  }),
+  request('26c Anular salida', 'DELETE', '/api/movimientos/{{movimientoSalidaId}}', {
+    assertions: [expectStatus(204, 'Salida anulada (204)')],
+  }),
+  request('26d Consultar historial con anulados', 'GET', '/api/movimientos/producto/{{productoId}}?incluirAnulados=true', {
+    assertions: [
+      expectStatus(200, 'Historial con anulados (200)'),
+      "pm.test('Incluye la salida anulada', () => pm.expect(pm.response.json().some(m => m.anulado && String(m.id) === pm.environment.get('movimientoSalidaId'))).to.eql(true));",
+    ],
+  }),
   request('27 Cantidad cero', 'POST', '/api/movimientos', {
     body: `{"productoId":{{productoId}},"tipo":"ENTRADA","cantidad":{{cantidadCero}}}`,
     assertions: [

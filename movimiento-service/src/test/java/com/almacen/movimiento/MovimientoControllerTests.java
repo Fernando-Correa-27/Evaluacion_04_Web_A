@@ -46,7 +46,8 @@ class MovimientoControllerTests {
                                 TipoMovimiento.ENTRADA,
                                 5,
                                 LocalDateTime.parse("2026-11-04T10:30:00"),
-                                null));
+                                null,
+                                false));
         mvc.perform(
                         post("/api/movimientos")
                                 .contentType(MediaType.APPLICATION_JSON)

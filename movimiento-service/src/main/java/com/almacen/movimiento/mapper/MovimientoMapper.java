@@ -1,28 +1,29 @@
 package com.almacen.movimiento.mapper;
 
-import com.almacen.movimiento.dto.*;
+import com.almacen.movimiento.dto.MovimientoRequestDTO;
+import com.almacen.movimiento.dto.MovimientoResponseDTO;
 import com.almacen.movimiento.model.Movimiento;
 
 public final class MovimientoMapper {
     private MovimientoMapper() {}
 
-    public static MovimientoResponseDTO aRespuesta(Movimiento m) {
+    public static MovimientoResponseDTO aRespuesta(Movimiento movimiento) {
         return new MovimientoResponseDTO(
-                m.getId(),
-                m.getProductoId(),
-                m.getTipo(),
-                m.getCantidad(),
-                m.getFecha(),
-                m.getObservacion());
+                movimiento.getId(),
+                movimiento.getProductoId(),
+                movimiento.getTipo(),
+                movimiento.getCantidad(),
+                movimiento.getFecha(),
+                movimiento.getObservacion(),
+                movimiento.isAnulado());
     }
 
-    public static Movimiento aEntidad(MovimientoRequestDTO d) {
-        Movimiento m = new Movimiento();
-        m.setProductoId(d.productoId());
-        m.setTipo(d.tipo());
-        m.setCantidad(d.cantidad());
-        m.setFecha(d.fecha());
-        m.setObservacion(d.observacion());
-        return m;
+    public static Movimiento aEntidad(MovimientoRequestDTO dto) {
+        Movimiento movimiento = new Movimiento();
+        movimiento.setProductoId(dto.productoId());
+        movimiento.setTipo(dto.tipo());
+        movimiento.setCantidad(dto.cantidad());
+        movimiento.setObservacion(dto.observacion());
+        return movimiento;
     }
 }

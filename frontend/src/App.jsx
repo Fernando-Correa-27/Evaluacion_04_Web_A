@@ -21,11 +21,6 @@ const blankProduct = {
   stockMinimo: 0,
   proveedorId: "",
 };
-const today = () => {
-  const date = new Date();
-  date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
-  return date.toISOString().slice(0, 16);
-};
 const errText = (e) =>
   e.response?.data?.message ||
   "No se pudo completar. Verifica que los servicios estén disponibles.";
@@ -678,12 +673,13 @@ function Movements() {
   const [products, setProducts] = useState([]),
     [selected, setSelected] = useState(""),
     [history, setHistory] = useState([]),
+    [includeCancelled, setIncludeCancelled] = useState(false),
+    [editing, setEditing] = useState(null),
     [stock, setStock] = useState(null),
     [form, setForm] = useState({
       productoId: "",
       tipo: "ENTRADA",
       cantidad: "",
-      fecha: today(),
       observacion: "",
     }),
     [error, setError] = useState(""),
@@ -703,7 +699,7 @@ function Movements() {
     }
     try {
       const [h, s] = await Promise.all([
-        api.get(`/movimientos/producto/${id}`),
+        api.get(`/movimientos/producto/${id}`, { params: { incluirAnulados: includeCancelled } }),
         api.get(`/movimientos/producto/${id}/stock`),
       ]);
       setHistory(h.data);
@@ -713,8 +709,9 @@ function Movements() {
     }
   };
   useEffect(() => {
-    if (selected) load(selected);
-  }, [selected]);
+    setEditing(null);
+    load(selected);
+  }, [selected, includeCancelled]);
   const save = async (e) => {
     e.preventDefault();
     setError("");
@@ -724,7 +721,6 @@ function Movements() {
         ...form,
         productoId: Number(form.productoId),
         cantidad: Number(form.cantidad),
-        fecha: form.fecha || null,
       });
       setOk("Movimiento registrado.");
       setForm({ ...form, cantidad: "", observacion: "" });
@@ -735,10 +731,35 @@ function Movements() {
       setInvalid(errFields(e));
     }
   };
+  const updateObservation = async (event) => {
+    event.preventDefault();
+    setError("");
+    setOk("");
+    try {
+      await api.put(`/movimientos/${editing.id}`, { observacion: editing.observacion });
+      setEditing(null);
+      setOk("Observación actualizada.");
+      await load(selected);
+    } catch (error) {
+      setError(errText(error));
+    }
+  };
+  const cancelMovement = async (id) => {
+    if (!window.confirm("¿Anular este movimiento? Se conservará en el historial.")) return;
+    setError("");
+    setOk("");
+    try {
+      await api.delete(`/movimientos/${id}`);
+      setEditing(null);
+      setOk("Movimiento anulado.");
+      await load(selected);
+    } catch (error) {
+      setError(errText(error));
+    }
+  };
   return (
     <>
       <Head eyebrow="KARDEX" title="Movimientos">
-        <span className="pill">Historial inmutable</span>
       </Head>
       <Notice value={error} />
       <Notice value={ok} success />
@@ -800,14 +821,6 @@ function Movements() {
               {invalid.cantidad && <em>{invalid.cantidad}</em>}
             </label>
             <label>
-              Fecha y hora
-              <input
-                type="datetime-local"
-                value={form.fecha}
-                onChange={(e) => setForm({ ...form, fecha: e.target.value })}
-              />
-            </label>
-            <label>
               Observación
               <textarea
                 maxLength="255"
@@ -864,6 +877,14 @@ function Movements() {
                 ))}
               </select>
             </div>
+            <label className="movement-history-filter">
+              <input
+                type="checkbox"
+                checked={includeCancelled}
+                onChange={(event) => setIncludeCancelled(event.target.checked)}
+              />
+              Mostrar anulados
+            </label>
             {history.map((m) => (
               <div className="activity" key={m.id}>
                 <span className={`move ${m.tipo.toLowerCase()}`}>
@@ -876,8 +897,33 @@ function Movements() {
                   </b>
                   <small>
                     {new Date(m.fecha).toLocaleString("es-PE")} ·{" "}
-                    {m.observacion || "Sin observación"}
+                    {m.observacion || "Sin observación"}{m.anulado && " · Anulado"}
                   </small>
+                  {editing?.id === m.id ? (
+                    <form className="movement-actions" onSubmit={updateObservation}>
+                      <label>
+                        Observación
+                        <input
+                          value={editing.observacion}
+                          maxLength={255}
+                          onChange={(event) => setEditing({ id: m.id, observacion: event.target.value })}
+                        />
+                      </label>
+                      <button className="button primary" type="submit">Guardar</button>
+                      <button className="button" type="button" onClick={() => setEditing(null)}>Cancelar</button>
+                    </form>
+                  ) : (
+                    <div className="movement-actions">
+                      <button className="button" type="button" onClick={() => setEditing({ id: m.id, observacion: m.observacion ?? "" })}>
+                        Editar observación
+                      </button>
+                      {!m.anulado && (
+                        <button className="button" type="button" onClick={() => cancelMovement(m.id)}>
+                          Anular
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
                 <strong
                   className={m.tipo === "ENTRADA" ? "positive" : "negative"}

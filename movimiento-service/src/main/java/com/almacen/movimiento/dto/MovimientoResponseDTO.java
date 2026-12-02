@@ -10,4 +10,5 @@ public record MovimientoResponseDTO(
         TipoMovimiento tipo,
         int cantidad,
         LocalDateTime fecha,
-        String observacion) {}
+        String observacion,
+        boolean anulado) {}
