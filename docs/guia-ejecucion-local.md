@@ -26,6 +26,6 @@ npm --prefix frontend ci
 .\scripts\smoke-test.ps1
 ```
 
-Abre [el frontend](http://localhost:5173) y [Eureka](http://localhost:8761). Si deseas datos de muestra, ejecuta `./scripts/seed-demo.ps1`. Las [pruebas de concurrencia y resiliencia](../README.md#pruebas-y-evidencias) requieren el entorno iniciado. Para ejecutar las pruebas normales de Postman, importa colección y entorno, y conserva `cbMode=normal`. Consulta [las capturas manuales](capturas/PENDIENTES.md) para reproducir las solicitudes de caída.
+Abre [el frontend](http://localhost:5173) y [Eureka](http://localhost:8761). Si deseas datos de muestra, ejecuta `./scripts/seed-demo.ps1`. Las [pruebas de concurrencia y resiliencia](../README.md#pruebas-y-evidencias) requieren el entorno iniciado. Para ejecutar las pruebas normales de Postman, importa colección y entorno, y conserva `cbMode=normal`. Consulta [las capturas de Postman de escritorio](capturas/POSTMAN.md) para reproducir las solicitudes de caída.
 
 En Windows, detén el entorno con `./scripts/stop-all.ps1` antes de volver a empaquetar los JAR. Si el arranque falla, revisa `logs/<servicio>.log` y confirma que los puertos 5173, 8080–8083, 8761 y 8888 estén libres. Si Config Server falla, corrige su URL y vuelve a iniciar. Los clientes agotan los reintentos y cierran su proceso si la configuración sigue inaccesible.

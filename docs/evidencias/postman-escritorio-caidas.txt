@@ -1,0 +1,4 @@
+2026-12-01T20:30:38.5206773-05:00 proveedor-service detenido. proveedorService OPEN. Solicitudes de captura por Gateway para producto 33.
+2026-12-01T20:31:13.1579223-05:00 proveedor-service restaurado y disponible. proveedorService CLOSED tras solicitudes de recuperación.
+2026-12-01T20:31:55.8208181-05:00 producto-service detenido. productoService OPEN. Solicitudes de captura por Gateway para producto 33.
+2026-12-01T20:32:29.2017259-05:00 producto-service restaurado y disponible. productoService CLOSED tras solicitudes de recuperación.

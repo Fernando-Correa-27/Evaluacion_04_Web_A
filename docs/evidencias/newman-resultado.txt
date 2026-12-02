@@ -4,133 +4,133 @@ Inventario de almacén - Evaluación 04
 
 □ 01 Eureka
 └ Eureka lista cuatro instancias UP
-  GET http://localhost:8761/eureka/apps [200 OK, 976B, 47ms]
+  GET http://localhost:8761/eureka/apps [200 OK, 980B, 41ms]
   √  Registro accesible
   √  Gateway y tres servicios disponibles
 
 □ 02 CRUD Proveedor
 └ 01 Crear proveedor
-  POST http://localhost:8080/api/proveedores [201 Created, 490B, 30ms]
+  POST http://localhost:8080/api/proveedores [201 Created, 490B, 40ms]
   √  Proveedor creado (201)
   √  Incluye ID, documento y activo
 
 └ 02 Consultar proveedor
-  GET http://localhost:8080/api/proveedores/33 [200 OK, 439B, 20ms]
+  GET http://localhost:8080/api/proveedores/38 [200 OK, 439B, 16ms]
   √  Proveedor encontrado (200)
   √  ID coincide con la variable de entorno
 
 └ 03 Actualizar proveedor
-  PUT http://localhost:8080/api/proveedores/33 [200 OK, 442B, 64ms]
+  PUT http://localhost:8080/api/proveedores/38 [200 OK, 442B, 43ms]
   √  Proveedor actualizado (200)
   √  Devuelve la razón social actualizada
 
 └ Listar proveedores activos
-  GET http://localhost:8080/api/proveedores [200 OK, 3.17kB, 37ms]
+  GET http://localhost:8080/api/proveedores [200 OK, 3.36kB, 31ms]
   √  Lista de proveedores
   √  Contiene el proveedor creado
 
 └ 09 Crear proveedor inactivo
-  POST http://localhost:8080/api/proveedores [201 Created, 462B, 25ms]
+  POST http://localhost:8080/api/proveedores [201 Created, 462B, 21ms]
   √  Proveedor inactivo creado para prueba (201)
 
 └ 10 Desactivar proveedor de prueba
-  DELETE http://localhost:8080/api/proveedores/34 [204 No Content, 153B, 21ms]
+  DELETE http://localhost:8080/api/proveedores/39 [204 No Content, 153B, 14ms]
   √  Baja lógica del proveedor (204)
 
 □ 03 CRUD Producto
 └ 11 Crear producto
-  POST http://localhost:8080/api/productos [201 Created, 664B, 38ms]
+  POST http://localhost:8080/api/productos [201 Created, 663B, 32ms]
   √  Producto creado (201)
   √  Código y proveedor coinciden con el entorno
 
 └ 12 Consultar producto
-  GET http://localhost:8080/api/productos/29 [200 OK, 615B, 29ms]
+  GET http://localhost:8080/api/productos/34 [200 OK, 615B, 25ms]
   √  Producto encontrado (200)
   √  Código coincide con la variable
 
 └ 13 Actualizar producto
-  PUT http://localhost:8080/api/productos/29 [200 OK, 625B, 63ms]
+  PUT http://localhost:8080/api/productos/34 [200 OK, 625B, 50ms]
   √  Producto actualizado (200)
   √  Nombre actualizado
 
 └ Crear producto sin movimientos
-  POST http://localhost:8080/api/productos [201 Created, 665B, 37ms]
+  POST http://localhost:8080/api/productos [201 Created, 665B, 27ms]
   √  Segundo producto creado
 
 └ Listar productos activos
-  GET http://localhost:8080/api/productos [200 OK, 4.63kB, 118ms]
+  GET http://localhost:8080/api/productos [200 OK, 5kB, 69ms]
   √  Lista de productos
   √  El listado aporta el proveedor
 
 □ 04 CRUD Movimiento
 └ 21 Registrar entrada
-  POST http://localhost:8080/api/movimientos [201 Created, 386B, 43ms]
+  POST http://localhost:8080/api/movimientos [201 Created, 386B, 45ms]
   √  Entrada registrada (201)
   √  Cantidad de entrada correcta
 
 └ 22 Registrar salida
-  POST http://localhost:8080/api/movimientos [201 Created, 383B, 40ms]
+  POST http://localhost:8080/api/movimientos [201 Created, 383B, 31ms]
   √  Salida registrada (201)
   √  Cantidad de salida correcta
 
 └ 23 Consultar stock esperado
-  GET http://localhost:8080/api/movimientos/producto/29/stock [200 OK, 362B, 39ms]
+  GET http://localhost:8080/api/movimientos/producto/34/stock [200 OK, 362B, 24ms]
   √  Consulta de stock (200)
   √  El stock coincide con el esperado
 
 └ 24 Consultar historial
-  GET http://localhost:8080/api/movimientos/producto/29 [200 OK, 488B, 27ms]
+  GET http://localhost:8080/api/movimientos/producto/34 [200 OK, 488B, 24ms]
   √  Historial consultado (200)
   √  El historial contiene entrada y salida
 
 └ 25 Filtrar movimientos del producto
-  GET http://localhost:8080/api/movimientos?productoId=29 [200 OK, 488B, 21ms]
+  GET http://localhost:8080/api/movimientos?productoId=34 [200 OK, 488B, 14ms]
   √  Filtro por producto (200)
   √  El filtro devuelve solo los dos movimientos
 
 └ 26 Obtener movimiento creado
-  GET http://localhost:8080/api/movimientos/44 [200 OK, 343B, 27ms]
+  GET http://localhost:8080/api/movimientos/50 [200 OK, 343B, 13ms]
   √  Movimiento encontrado (200)
   √  El movimiento corresponde al producto
 
 └ 26a Editar observación
-  PUT http://localhost:8080/api/movimientos/44 [200 OK, 340B, 24ms]
+  PUT http://localhost:8080/api/movimientos/50 [200 OK, 340B, 15ms]
   √  Observación actualizada (200)
   √  Solo cambia observación
 
 └ 26b Rechazar anulación de entrada que deja stock negativo
-  DELETE http://localhost:8080/api/movimientos/44 [422 Unprocessable Entity, 408B, 28ms]
+  DELETE http://localhost:8080/api/movimientos/50 [422 Unprocessable Entity, 407B, 22ms]
   √  Anulación impediría cubrir las salidas (422)
   √  Respuesta JSON con mensaje
 
 └ 26c Anular salida
-  DELETE http://localhost:8080/api/movimientos/45 [204 No Content, 153B, 25ms]
+  DELETE http://localhost:8080/api/movimientos/51 [204 No Content, 153B, 18ms]
   √  Salida anulada (204)
 
 └ 26d Consultar historial con anulados
-  GET http://localhost:8080/api/movimientos/producto/29?incluirAnulados=true [200 OK, 484B, 26ms]
+  GET http://localhost:8080/api/movimientos/producto/34?incluirAnulados=true [200 OK, 484B, 19ms]
   √  Historial con anulados (200)
   √  Incluye la salida anulada
 
 □ 05 OpenFeign
 └ Producto enriquecido con proveedor
-  GET http://localhost:8080/api/productos/29 [200 OK, 625B, 28ms]
+  GET http://localhost:8080/api/productos/34 [200 OK, 625B, 22ms]
   √  Producto enriquecido
   √  Feign aporta el documento, razón social y activo del proveedor
 
 └ Stock individual incluye datos de producto
-  GET http://localhost:8080/api/movimientos/producto/29/stock [200 OK, 362B, 29ms]
+  GET http://localhost:8080/api/movimientos/producto/34/stock [200 OK, 362B, 26ms]
   √  Stock enriquecido
   √  Feign aporta nombre y mínimo
 
 └ Catálogo de stock incluye un producto sin movimientos
-  GET http://localhost:8080/api/movimientos/stock [200 OK, 1.89kB, 56ms]
+  GET http://localhost:8080/api/movimientos/stock [200 OK, 2.03kB, 26ms]
   √  Catálogo de stock
   √  Saldo cero y alerta para producto nuevo
 
 □ 06 Circuit Breaker
 └ Circuito cerrado: se recibe el proveedor
-  GET http://localhost:8080/api/productos/29 [200 OK, 625B, 70ms]
+  GET http://localhost:8080/api/productos/34 [200 OK, 625B, 21ms]
   √  Proveedor disponible
   √  Enriquecimiento en estado normal
 
@@ -140,27 +140,27 @@ Inventario de almacén - Evaluación 04
 
 □ 07 Errores HTTP
 └ 04 Documento duplicado
-  POST http://localhost:8080/api/proveedores [409 Conflict, 377B, 15ms]
+  POST http://localhost:8080/api/proveedores [409 Conflict, 377B, 25ms]
   √  Documento duplicado (409)
   √  Respuesta JSON con mensaje
 
 └ 05 Email inválido
-  POST http://localhost:8080/api/proveedores [400 Bad Request, 478B, 58ms]
+  POST http://localhost:8080/api/proveedores [400 Bad Request, 478B, 49ms]
   √  Email inválido rechazado (400)
   √  Error de validación reportado
 
 └ 06 Proveedor inexistente
-  GET http://localhost:8080/api/proveedores/99999999 [404 Not Found, 379B, 21ms]
+  GET http://localhost:8080/api/proveedores/99999999 [404 Not Found, 378B, 14ms]
   √  Proveedor inexistente (404)
   √  Respuesta JSON con mensaje
 
 └ 07 Actualizar proveedor inexistente
-  PUT http://localhost:8080/api/proveedores/99999999 [404 Not Found, 379B, 22ms]
+  PUT http://localhost:8080/api/proveedores/99999999 [404 Not Found, 379B, 12ms]
   √  Actualización inexistente (404)
   √  Respuesta JSON con mensaje
 
 └ 08 Eliminar proveedor inexistente
-  DELETE http://localhost:8080/api/proveedores/99999999 [404 Not Found, 379B, 19ms]
+  DELETE http://localhost:8080/api/proveedores/99999999 [404 Not Found, 379B, 10ms]
   √  Eliminación inexistente (404)
   √  Respuesta JSON con mensaje
 
@@ -170,56 +170,56 @@ Inventario de almacén - Evaluación 04
   √  Respuesta JSON con mensaje
 
 └ 15 Precio negativo
-  POST http://localhost:8080/api/productos [400 Bad Request, 451B, 93ms]
+  POST http://localhost:8080/api/productos [400 Bad Request, 451B, 92ms]
   √  Precio negativo rechazado (400)
   √  Error de validación reportado
 
 └ 16 Crear producto con proveedor inexistente
-  POST http://localhost:8080/api/productos [404 Not Found, 368B, 42ms]
+  POST http://localhost:8080/api/productos [404 Not Found, 368B, 33ms]
   √  Referencia de proveedor inexistente (404)
   √  Respuesta JSON con mensaje
 
 └ 17 Producto inexistente
-  GET http://localhost:8080/api/productos/99999999 [404 Not Found, 376B, 17ms]
+  GET http://localhost:8080/api/productos/99999999 [404 Not Found, 376B, 18ms]
   √  Producto inexistente (404)
   √  Respuesta JSON con mensaje
 
 └ 18 Actualizar producto inexistente
-  PUT http://localhost:8080/api/productos/99999999 [404 Not Found, 376B, 14ms]
+  PUT http://localhost:8080/api/productos/99999999 [404 Not Found, 375B, 13ms]
   √  Actualización inexistente (404)
   √  Respuesta JSON con mensaje
 
 └ 19 Eliminar producto inexistente
-  DELETE http://localhost:8080/api/productos/99999999 [404 Not Found, 376B, 18ms]
+  DELETE http://localhost:8080/api/productos/99999999 [404 Not Found, 376B, 11ms]
   √  Eliminación inexistente (404)
   √  Respuesta JSON con mensaje
 
 └ 20 Actualizar con proveedor inactivo
-  PUT http://localhost:8080/api/productos/29 [422 Unprocessable Entity, 389B, 28ms]
+  PUT http://localhost:8080/api/productos/34 [422 Unprocessable Entity, 389B, 26ms]
   √  Proveedor inactivo rechazado (422)
   √  Respuesta JSON con mensaje
 
 └ 27 Cantidad cero
-  POST http://localhost:8080/api/movimientos [400 Bad Request, 434B, 12ms]
+  POST http://localhost:8080/api/movimientos [400 Bad Request, 434B, 10ms]
   √  Cantidad cero rechazada (400)
   √  El campo cantidad aparece en los errores
 
 └ 28 Cantidad negativa
-  POST http://localhost:8080/api/movimientos [400 Bad Request, 434B, 21ms]
+  POST http://localhost:8080/api/movimientos [400 Bad Request, 432B, 9ms]
   √  Cantidad negativa rechazada (400)
 
 └ 29 Salida superior al stock
-  POST http://localhost:8080/api/movimientos [422 Unprocessable Entity, 396B, 34ms]
+  POST http://localhost:8080/api/movimientos [422 Unprocessable Entity, 396B, 32ms]
   √  Stock insuficiente (422)
   √  Respuesta JSON con mensaje
 
 └ 30 Movimiento con producto inexistente
-  POST http://localhost:8080/api/movimientos [404 Not Found, 367B, 25ms]
+  POST http://localhost:8080/api/movimientos [404 Not Found, 368B, 21ms]
   √  Producto inexistente (404)
   √  Respuesta JSON con mensaje
 
 └ 31 Movimiento inexistente
-  GET http://localhost:8080/api/movimientos/99999999 [404 Not Found, 380B, 15ms]
+  GET http://localhost:8080/api/movimientos/99999999 [404 Not Found, 380B, 13ms]
   √  Movimiento inexistente (404)
   √  Respuesta JSON con mensaje
 
@@ -230,43 +230,43 @@ Inventario de almacén - Evaluación 04
 
 □ 08 Bajas lógicas
 └ 32 Desactivar producto de prueba
-  DELETE http://localhost:8080/api/productos/29 [204 No Content, 153B, 31ms]
+  DELETE http://localhost:8080/api/productos/34 [204 No Content, 153B, 15ms]
   √  Baja lógica de producto (204)
 
 └ 33 Rechazar movimiento en producto inactivo
-  POST http://localhost:8080/api/movimientos [422 Unprocessable Entity, 387B, 21ms]
+  POST http://localhost:8080/api/movimientos [422 Unprocessable Entity, 387B, 20ms]
   √  Producto inactivo rechazado (422)
   √  Respuesta JSON con mensaje
 
 └ Desactivar producto sin movimientos
-  DELETE http://localhost:8080/api/productos/30 [204 No Content, 153B, 15ms]
+  DELETE http://localhost:8080/api/productos/35 [204 No Content, 153B, 15ms]
   √  Baja lógica del segundo producto
 
 └ 34 Desactivar proveedor principal
-  DELETE http://localhost:8080/api/proveedores/33 [204 No Content, 153B, 17ms]
+  DELETE http://localhost:8080/api/proveedores/38 [204 No Content, 153B, 18ms]
   √  Baja lógica del proveedor principal (204)
 
 └ 35 Confirmar proveedor inactivo
-  GET http://localhost:8080/api/proveedores/33 [200 OK, 443B, 16ms]
+  GET http://localhost:8080/api/proveedores/38 [200 OK, 443B, 11ms]
   √  Consulta de proveedor inactivo (200)
   √  La baja lógica se conserva
 
-┌─────────────────────────┬───────────────────┬───────────────────┐
-│                         │          executed │            failed │
-├─────────────────────────┼───────────────────┼───────────────────┤
-│              iterations │                 1 │                 0 │
-├─────────────────────────┼───────────────────┼───────────────────┤
-│                requests │                48 │                 0 │
-├─────────────────────────┼───────────────────┼───────────────────┤
-│            test-scripts │                48 │                 0 │
-├─────────────────────────┼───────────────────┼───────────────────┤
-│      prerequest-scripts │                 6 │                 0 │
-├─────────────────────────┼───────────────────┼───────────────────┤
-│              assertions │                88 │                 0 │
-├─────────────────────────┴───────────────────┴───────────────────┤
-│ total run duration: 5.8s                                        │
-├─────────────────────────────────────────────────────────────────┤
-│ total data received: 18.83kB (approx)                           │
-├─────────────────────────────────────────────────────────────────┤
-│ average response time: 33ms [min: 12ms, max: 118ms, s.d.: 20ms] │
-└─────────────────────────────────────────────────────────────────┘
+┌─────────────────────────┬──────────────────┬──────────────────┐
+│                         │         executed │           failed │
+├─────────────────────────┼──────────────────┼──────────────────┤
+│              iterations │                1 │                0 │
+├─────────────────────────┼──────────────────┼──────────────────┤
+│                requests │               48 │                0 │
+├─────────────────────────┼──────────────────┼──────────────────┤
+│            test-scripts │               48 │                0 │
+├─────────────────────────┼──────────────────┼──────────────────┤
+│      prerequest-scripts │                6 │                0 │
+├─────────────────────────┼──────────────────┼──────────────────┤
+│              assertions │               88 │                0 │
+├─────────────────────────┴──────────────────┴──────────────────┤
+│ total run duration: 5.2s                                      │
+├───────────────────────────────────────────────────────────────┤
+│ total data received: 19.53kB (approx)                         │
+├───────────────────────────────────────────────────────────────┤
+│ average response time: 25ms [min: 9ms, max: 92ms, s.d.: 15ms] │
+└───────────────────────────────────────────────────────────────┘
