@@ -1,0 +1,8 @@
+Verificación realizada el 2026-11-04 después de ejecutar `scripts/start-all.ps1`. `GET http://localhost:8761/eureka/apps` mostró los cuatro clientes en estado UP:
+
+| Aplicación | Estado | Host:puerto |
+|---|---|---|
+| API-GATEWAY | UP | localhost:8080 |
+| PROVEEDOR-SERVICE | UP | localhost:8081 |
+| PRODUCTO-SERVICE | UP | localhost:8082 |
+| MOVIMIENTO-SERVICE | UP | localhost:8083 |

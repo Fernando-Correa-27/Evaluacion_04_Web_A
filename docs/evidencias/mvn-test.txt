@@ -1,0 +1,13 @@
+Ejecución: .\mvnw.cmd test
+Fecha: 2026-11-04
+Resultado: BUILD SUCCESS (reactor completo; 15 pruebas, 0 fallos, 0 errores, 0 omitidas)
+
+Módulo          Pruebas
+config-server   1
+eureka-server  1
+api-gateway     1
+proveedor       4
+producto        3
+movimiento      5
+
+Resumen final de Maven: todos los módulos SUCCESS. Las pruebas no requieren MySQL y usan JUnit 5, Mockito y MockMvc.

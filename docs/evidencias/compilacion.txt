@@ -1,0 +1,4 @@
+Ejecución: .\mvnw.cmd -DskipTests package
+Fecha: 2026-11-04 17:42 (hora local)
+Resultado: BUILD SUCCESS para los siete módulos del reactor; se generaron los seis JAR ejecutables Spring Boot.
+Frontend: npm run build, Vite 8.3.5, 83 módulos transformados, BUILD SUCCESS.
