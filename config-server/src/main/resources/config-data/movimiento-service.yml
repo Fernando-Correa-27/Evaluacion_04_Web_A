@@ -3,6 +3,13 @@ server:
 spring:
   application:
     name: movimiento-service
+  cloud:
+    openfeign:
+      client:
+        config:
+          producto-service:
+            connectTimeout: 1500
+            readTimeout: 2500
   jpa:
     open-in-view: false
     properties:

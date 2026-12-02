@@ -16,4 +16,5 @@ public record ProductoResponseDTO(
         int stockMinimo,
         Long proveedorId,
         boolean activo,
-        LocalDateTime fechaCreacion) {}
+        LocalDateTime fechaCreacion,
+        ProveedorResumenDTO proveedor) {}

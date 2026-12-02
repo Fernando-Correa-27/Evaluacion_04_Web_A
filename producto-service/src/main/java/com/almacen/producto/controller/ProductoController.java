@@ -32,6 +32,16 @@ public class ProductoController {
         return service.obtener(id);
     }
 
+    @GetMapping("/catalogo")
+    public List<ProductoCatalogoDTO> catalogoActivo() {
+        return service.catalogoActivo();
+    }
+
+    @GetMapping("/{id}/referencia")
+    public ProductoCatalogoDTO referencia(@PathVariable Long id) {
+        return service.referencia(id);
+    }
+
     @PostMapping
     public ResponseEntity<ProductoResponseDTO> crear(@Valid @RequestBody ProductoRequestDTO dto) {
         var creado = service.crear(dto);

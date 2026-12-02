@@ -6,7 +6,7 @@ import com.almacen.producto.model.Producto;
 public final class ProductoMapper {
     private ProductoMapper() {}
 
-    public static ProductoResponseDTO aRespuesta(Producto p) {
+    public static ProductoResponseDTO aRespuesta(Producto p, ProveedorResumenDTO proveedor) {
         return new ProductoResponseDTO(
                 p.getId(),
                 p.getCodigo(),
@@ -18,7 +18,8 @@ public final class ProductoMapper {
                 p.getStockMinimo(),
                 p.getProveedorId(),
                 p.isActivo(),
-                p.getFechaCreacion());
+                p.getFechaCreacion(),
+                proveedor);
     }
 
     public static void aplicar(ProductoRequestDTO d, Producto p) {

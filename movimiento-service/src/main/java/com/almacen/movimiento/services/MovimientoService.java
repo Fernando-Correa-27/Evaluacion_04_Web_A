@@ -17,6 +17,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 public class MovimientoService {
@@ -116,16 +119,31 @@ public class MovimientoService {
 
     @Transactional(readOnly = true)
     public List<StockDTO> stockTodos() {
-        return repository.resumenStock().stream()
+        List<ProductoDTO> productos;
+        try {
+            productos = productoClient.catalogoActivo();
+        } catch (FeignException e) {
+            throw new ServiceUnavailableException(
+                    "No fue posible consultar el catálogo de producto-service");
+        }
+        Map<Long, MovimientoRepository.ResumenProducto> saldos =
+                repository.resumenStock().stream()
+                        .collect(
+                                Collectors.toMap(
+                                        MovimientoRepository.ResumenProducto::getProductoId,
+                                        Function.identity()));
+        return productos.stream()
                 .map(
-                        resumen -> {
-                            ProductoDTO producto = obtenerProducto(resumen.getProductoId());
-                            long actual = resumen.getEntradas() - resumen.getSalidas();
+                        producto -> {
+                            var resumen = saldos.get(producto.id());
+                            long entradas = resumen == null ? 0 : resumen.getEntradas();
+                            long salidas = resumen == null ? 0 : resumen.getSalidas();
+                            long actual = entradas - salidas;
                             return new StockDTO(
-                                    resumen.getProductoId(),
+                                    producto.id(),
                                     producto.nombre(),
-                                    resumen.getEntradas(),
-                                    resumen.getSalidas(),
+                                    entradas,
+                                    salidas,
                                     actual,
                                     producto.stockMinimo(),
                                     actual < producto.stockMinimo());
