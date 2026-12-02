@@ -5,16 +5,19 @@ Set-Location $root
 $envFile = Join-Path $root '.env'
 if (Test-Path -LiteralPath $envFile) {
   foreach ($line in Get-Content -LiteralPath $envFile) {
-    if ($line -match '^\s*(DB_USERNAME|DB_PASSWORD|DB_URL|SPRING_PROFILES_ACTIVE)\s*=\s*(.*)\s*$') {
+    if ($line -match '^\s*(DB_USERNAME|DB_PASSWORD|DB_URL|DB_PROVEEDOR_URL|DB_PRODUCTO_URL|DB_MOVIMIENTO_URL|SPRING_PROFILES_ACTIVE|CONFIG_SERVER_URL|EUREKA_URL|CORS_ALLOWED_ORIGINS|FRONTEND_URL|VITE_API_URL)\s*=\s*(.*)\s*$') {
       $value = $Matches[2].Trim().Trim('"').Trim("'")
-      [Environment]::SetEnvironmentVariable($Matches[1], $value, 'Process')
+      $name = $Matches[1]
+      if (-not [Environment]::GetEnvironmentVariable($name,'Process')) {
+        [Environment]::SetEnvironmentVariable($name,$value,'Process')
+      }
     }
   }
 }
 $activeProfile = if ($env:SPRING_PROFILES_ACTIVE) { $env:SPRING_PROFILES_ACTIVE } else { 'dev' }
-if ($activeProfile -notin @('dev','test','prod')) { throw 'SPRING_PROFILES_ACTIVE debe ser dev, test o prod.' }
+if ($activeProfile -notin @('dev','prod')) { throw 'SPRING_PROFILES_ACTIVE debe ser dev o prod.' }
 if (-not $env:DB_USERNAME -or -not $env:DB_PASSWORD) { throw "Define DB_USERNAME y DB_PASSWORD como variables de entorno antes de iniciar el perfil $activeProfile." }
-if (-not (Test-NetConnection localhost -Port 3306 -InformationLevel Quiet)) { throw 'MySQL no responde en localhost:3306. Inicia MySQL 8.4 y vuelve a ejecutar el script.' }
+if (-not ($env:DB_URL -or $env:DB_PROVEEDOR_URL -or $env:DB_PRODUCTO_URL -or $env:DB_MOVIMIENTO_URL) -and -not (Test-NetConnection localhost -Port 3306 -InformationLevel Quiet)) { throw 'MySQL no responde en localhost:3306. Inicia MySQL 8.4 y vuelve a ejecutar el script.' }
 $ports = @(8080,8081,8082,8083,8761,8888,5173)
 $occupied = Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Where-Object { $ports -contains $_.LocalPort }
 if ($occupied) { $occupied | Select-Object LocalPort,OwningProcess | Format-Table; throw 'Hay puertos requeridos ocupados. No se detuvo ningún proceso.' }
@@ -61,6 +64,18 @@ try {
   $vite = Join-Path $root 'frontend/node_modules/vite/bin/vite.js'
   $ui = Start-Process -FilePath $node -ArgumentList @($vite,'--host','127.0.0.1','--port','5173') -WorkingDirectory (Join-Path $root 'frontend') -PassThru -WindowStyle Hidden -RedirectStandardOutput (Join-Path $root 'logs/frontend.log') -RedirectStandardError (Join-Path $root 'logs/frontend-error.log')
   $pids.Add([pscustomobject]@{name='frontend';pid=$ui.Id;port=5173})
+  $frontendUp = $false
+  for ($attempt = 0; $attempt -lt 30; $attempt++) {
+    if ($ui.HasExited) { throw 'Vite terminó durante el arranque. Revisa logs/frontend-error.log.' }
+    try {
+      if ((Invoke-WebRequest 'http://localhost:5173/' -TimeoutSec 2).StatusCode -eq 200) {
+        $frontendUp = $true
+        break
+      }
+    } catch {}
+    Start-Sleep -Seconds 1
+  }
+  if (-not $frontendUp) { throw 'Vite no respondió en :5173.' }
   $pids | ConvertTo-Json | Set-Content -LiteralPath 'logs/processes.json' -Encoding utf8
   Write-Host 'Frontend iniciado en http://localhost:5173'
 } catch {

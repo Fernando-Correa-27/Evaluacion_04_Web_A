@@ -14,3 +14,9 @@ spring:
     loadbalancer:
       cache:
         enabled: false
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true

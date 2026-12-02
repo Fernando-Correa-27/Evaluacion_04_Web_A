@@ -19,7 +19,7 @@ spring:
     activate:
       on-profile: dev
   datasource:
-    url: jdbc:mysql://localhost:3306/bd_proveedor?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=America/Bogota&characterEncoding=utf8
+    url: ${DB_PROVEEDOR_URL:${DB_URL:jdbc:mysql://localhost:3306/bd_proveedor?connectionTimeZone=America/Lima&characterEncoding=utf8&allowPublicKeyRetrieval=true}}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
   jpa:
@@ -29,21 +29,9 @@ spring:
 spring:
   config:
     activate:
-      on-profile: test
-  datasource:
-    url: jdbc:mysql://localhost:3306/bd_proveedor_test?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=America/Bogota&characterEncoding=utf8
-    username: ${DB_USERNAME}
-    password: ${DB_PASSWORD}
-  jpa:
-    hibernate:
-      ddl-auto: create-drop
----
-spring:
-  config:
-    activate:
       on-profile: prod
   datasource:
-    url: ${DB_URL:jdbc:mysql://localhost:3306/bd_proveedor?serverTimezone=America/Bogota&characterEncoding=utf8}
+    url: ${DB_PROVEEDOR_URL:${DB_URL:jdbc:mysql://localhost:3306/bd_proveedor?connectionTimeZone=America/Lima&characterEncoding=utf8&allowPublicKeyRetrieval=true}}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
   jpa:

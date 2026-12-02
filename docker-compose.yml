@@ -1,0 +1,150 @@
+x-health: &health
+  interval: 5s
+  timeout: 4s
+  start_period: 40s
+  retries: 20
+
+x-config: &config
+  SPRING_PROFILES_ACTIVE: prod
+  CONFIG_SERVER_URL: http://config-server:8888
+  EUREKA_URL: http://eureka-server:8761/eureka/
+
+x-domain: &domain
+  <<: *config
+  DB_USERNAME: root
+  DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Define MYSQL_ROOT_PASSWORD}
+
+x-domain-depends: &domain-depends
+  mysql:
+    condition: service_healthy
+  config-server:
+    condition: service_healthy
+  eureka-server:
+    condition: service_healthy
+
+services:
+  mysql:
+    image: mysql:8.4
+    mem_limit: 768m
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Define MYSQL_ROOT_PASSWORD}
+      MYSQL_ROOT_HOST: '%'
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./database/01-crear-bases.sql:/docker-entrypoint-initdb.d/01-crear-bases.sql:ro
+      - ./database/02-esquema-proveedor.sql:/docker-entrypoint-initdb.d/02-esquema-proveedor.sql:ro
+      - ./database/03-esquema-producto.sql:/docker-entrypoint-initdb.d/03-esquema-producto.sql:ro
+      - ./database/04-esquema-movimiento.sql:/docker-entrypoint-initdb.d/04-esquema-movimiento.sql:ro
+    healthcheck:
+      <<: *health
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_ROOT_PASSWORD\" mysql -h 127.0.0.1 -u root -N -e 'SELECT 1 FROM bd_movimiento.producto_saldo LIMIT 0'"]
+
+  config-server:
+    build:
+      context: .
+      dockerfile: config-server/Dockerfile
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8888/actuator/health/liveness"]
+      <<: *health
+    environment:
+      SPRING_PROFILES_ACTIVE: native
+
+  eureka-server:
+    build:
+      context: .
+      dockerfile: eureka-server/Dockerfile
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8761/actuator/health/liveness"]
+      <<: *health
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+    ports:
+      - "127.0.0.1:8761:8761"
+    depends_on:
+      config-server:
+        condition: service_healthy
+
+  proveedor-service:
+    build:
+      context: .
+      dockerfile: proveedor-service/Dockerfile
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8081/actuator/health/liveness"]
+      <<: *health
+    environment:
+      <<: *domain
+      EUREKA_INSTANCE_HOSTNAME: proveedor-service
+      DB_URL: "jdbc:mysql://mysql:3306/bd_proveedor?allowPublicKeyRetrieval=true&sslMode=DISABLED&connectionTimeZone=America/Lima"
+    depends_on: *domain-depends
+
+  producto-service:
+    build:
+      context: .
+      dockerfile: producto-service/Dockerfile
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8082/actuator/health/liveness"]
+      <<: *health
+    environment:
+      <<: *domain
+      EUREKA_INSTANCE_HOSTNAME: producto-service
+      DB_URL: "jdbc:mysql://mysql:3306/bd_producto?allowPublicKeyRetrieval=true&sslMode=DISABLED&connectionTimeZone=America/Lima"
+    depends_on: *domain-depends
+
+  movimiento-service:
+    build:
+      context: .
+      dockerfile: movimiento-service/Dockerfile
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8083/actuator/health/liveness"]
+      <<: *health
+    environment:
+      <<: *domain
+      EUREKA_INSTANCE_HOSTNAME: movimiento-service
+      DB_URL: "jdbc:mysql://mysql:3306/bd_movimiento?allowPublicKeyRetrieval=true&sslMode=DISABLED&connectionTimeZone=America/Lima"
+    depends_on: *domain-depends
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: api-gateway/Dockerfile
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health/liveness"]
+      <<: *health
+    environment:
+      <<: *config
+      EUREKA_INSTANCE_HOSTNAME: api-gateway
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      config-server:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+      proveedor-service:
+        condition: service_healthy
+      producto-service:
+        condition: service_healthy
+      movimiento-service:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:8080}
+    mem_limit: 128m
+    ports:
+      - "127.0.0.1:5173:80"
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+
+volumes:
+  mysql-data:
