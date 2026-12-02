@@ -47,14 +47,14 @@ function Layout() {
           <NavLink to="/movimientos">↕　Movimientos</NavLink>
         </nav>
         <div className="side-status">
-          <i /> Sistema local <span>· API 8080</span>
+          <i /> API de inventario
         </div>
       </aside>
       <main>
         <header>
           <div>
             <small>GESTIÓN DE INVENTARIO</small>
-            <b>Laboratorio 07</b>
+            <b>Evaluación N.º 04</b>
           </div>
           <span className="avatar">FL</span>
         </header>
@@ -218,7 +218,7 @@ function Dashboard() {
           </div>
           <Table
             headers={["PRODUCTO", "STOCK", "MÍNIMO", "ESTADO"]}
-            empty={!d.s.length ? "Aún no hay movimientos de stock." : ""}
+            empty={!d.s.length ? "Aún no hay productos con stock visible." : ""}
           >
             {d.s.map((s) => (
               <tr key={s.productoId}>
@@ -231,11 +231,15 @@ function Dashboard() {
                   <small className="sub">ID {s.productoId}</small>
                 </td>
                 <td>{s.stockActual}</td>
-                <td>{s.stockMinimo}</td>
+                <td>{s.stockMinimo ?? "—"}</td>
                 <td>
-                  <span className={`badge ${s.bajoMinimo ? "bad" : "good"}`}>
-                    {s.bajoMinimo ? "Bajo mínimo" : "Disponible"}
-                  </span>
+                  {s.bajoMinimo == null ? (
+                    "Sin datos del producto"
+                  ) : (
+                    <span className={`badge ${s.bajoMinimo ? "bad" : "good"}`}>
+                      {s.bajoMinimo ? "Bajo mínimo" : "Disponible"}
+                    </span>
+                  )}
                 </td>
               </tr>
             ))}
@@ -455,16 +459,16 @@ function Products() {
     setLoading(true);
     Promise.all([
       api.get("/productos"),
-      api.get("/proveedores"),
-      api.get("/movimientos/stock"),
+      api.get("/proveedores").catch(() => null),
+      api.get("/movimientos/stock").catch(() => null),
     ])
       .then(([p, v, s]) => {
         setItems(p.data);
-        setSuppliers(v.data);
+        setSuppliers(v?.data ?? []);
         setStock(
-          Object.fromEntries(s.data.map((x) => [x.productoId, x.stockActual])),
+          Object.fromEntries((s?.data ?? []).map((x) => [x.productoId, x.stockActual])),
         );
-        setError("");
+        setError(v ? "" : "El catálogo de proveedores no está disponible.");
       })
       .catch((e) => setError(errText(e)))
       .finally(() => setLoading(false));
@@ -637,10 +641,9 @@ function Products() {
                 </td>
                 <td>{p.categoria || "—"}</td>
                 <td>
-                  {suppliers.find((x) => x.id === p.proveedorId)?.razonSocial ||
-                    p.proveedorId}
+                  {p.proveedor?.razonSocial ?? p.proveedor?.mensaje ?? p.proveedorId}
                 </td>
-                <td>{stock[p.id] ?? 0}</td>
+                <td>{stock[p.id] ?? "—"}</td>
                 <td>{p.stockMinimo}</td>
                 <td className="actions">
                   <button
@@ -691,15 +694,11 @@ function Movements() {
       .then((r) => setProducts(r.data))
       .catch((e) => setError(errText(e)));
   }, []);
-  const load = async (id) => {
-    if (!id) {
-      setStock(null);
-      setHistory([]);
-      return;
-    }
+  const load = async (id, include = includeCancelled) => {
+    if (!id) return;
     try {
       const [h, s] = await Promise.all([
-        api.get(`/movimientos/producto/${id}`, { params: { incluirAnulados: includeCancelled } }),
+        api.get(`/movimientos/producto/${id}`, { params: { incluirAnulados: include } }),
         api.get(`/movimientos/producto/${id}/stock`),
       ]);
       setHistory(h.data);
@@ -708,10 +707,16 @@ function Movements() {
       setError(errText(e));
     }
   };
-  useEffect(() => {
+  const selectProduct = (id) => {
+    setSelected(id);
     setEditing(null);
-    load(selected);
-  }, [selected, includeCancelled]);
+    if (id) {
+      void load(id);
+    } else {
+      setStock(null);
+      setHistory([]);
+    }
+  };
   const save = async (e) => {
     e.preventDefault();
     setError("");
@@ -779,7 +784,7 @@ function Movements() {
                 value={form.productoId}
                 onChange={(e) => {
                   setForm({ ...form, productoId: e.target.value });
-                  setSelected(e.target.value);
+                  selectProduct(e.target.value);
                 }}
               >
                 <option value="">Selecciona producto</option>
@@ -853,6 +858,7 @@ function Movements() {
                   Salidas <b>{stock.totalSalidas}</b>
                 </span>
               </div>
+              {stock.bajoMinimo == null && <p>Datos del producto no disponibles.</p>}
               {stock.bajoMinimo && (
                 <p>⚠ Bajo el mínimo de {stock.stockMinimo}</p>
               )}
@@ -867,7 +873,7 @@ function Movements() {
               <select
                 className="search"
                 value={selected}
-                onChange={(e) => setSelected(e.target.value)}
+                onChange={(e) => selectProduct(e.target.value)}
               >
                 <option value="">Selecciona producto</option>
                 {products.map((p) => (
@@ -881,7 +887,11 @@ function Movements() {
               <input
                 type="checkbox"
                 checked={includeCancelled}
-                onChange={(event) => setIncludeCancelled(event.target.checked)}
+                onChange={(event) => {
+                  setEditing(null);
+                  setIncludeCancelled(event.target.checked);
+                  void load(selected, event.target.checked);
+                }}
               />
               Mostrar anulados
             </label>
