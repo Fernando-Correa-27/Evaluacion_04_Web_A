@@ -13,3 +13,7 @@ El 1 de diciembre de 2026, la prueba de humo detectó que la fecha devuelta por 
 ## Recompilación con un JAR en uso
 
 El 1 de diciembre de 2026, Maven no pudo renombrar el JAR de Movimiento durante la fase de reempaquetado. Windows mantenía abierto el artefacto en la JVM en ejecución. Se detuvo el proceso de la copia y las comprobaciones intermedias posteriores arrancaron desde una copia de ejecución situada en logs.
+
+## URL del frontend en el perfil dev
+
+El 1 de diciembre de 2026, el Gateway rechazó una URI vacía al crear la ruta local. PowerShell había expandido el marcador de la variable al editar el YAML. La ruta de desarrollo lee FRONTEND_URL con su valor predeterminado directamente desde Spring.
