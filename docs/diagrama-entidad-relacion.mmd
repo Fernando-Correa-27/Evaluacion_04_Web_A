@@ -1,0 +1,53 @@
+---
+title: "Inventario de almacén · Diagrama entidad–relación"
+config:
+  theme: base
+  themeVariables:
+    fontFamily: "Arial"
+    primaryColor: "#e8f3f2"
+    primaryTextColor: "#142e3b"
+    primaryBorderColor: "#397a79"
+    secondaryColor: "#f2f7fa"
+    lineColor: "#397a79"
+---
+erDiagram
+    direction LR
+    PROVEEDOR["bd_proveedor · proveedor"] {
+        BIGINT id PK
+        VARCHAR(20) documento UK
+        VARCHAR(120) razon_social
+        VARCHAR(100) contacto "Opcional"
+        VARCHAR(20) telefono "Opcional"
+        VARCHAR(100) email "Opcional"
+        VARCHAR(200) direccion "Opcional"
+        BOOLEAN activo
+        DATETIME fecha_creacion
+    }
+    PRODUCTO["bd_producto · producto"] {
+        BIGINT id PK
+        VARCHAR(30) codigo UK
+        VARCHAR(120) nombre
+        VARCHAR(255) descripcion "Opcional"
+        VARCHAR(60) categoria "Opcional"
+        VARCHAR(20) unidad_medida
+        DECIMAL precio_unitario "Precisión 10, escala 2"
+        INT stock_minimo
+        BIGINT proveedor_id "Referencia lógica"
+        BOOLEAN activo
+        DATETIME fecha_creacion
+    }
+    MOVIMIENTO["bd_movimiento · movimiento"] {
+        BIGINT id PK
+        BIGINT producto_id "Referencia lógica"
+        VARCHAR(10) tipo "ENTRADA o SALIDA"
+        INT cantidad
+        DATETIME fecha
+        VARCHAR(255) observacion "Opcional"
+        BOOLEAN anulado
+    }
+    PRODUCTO_SALDO["bd_movimiento · producto_saldo"] {
+        BIGINT producto_id PK "Fila de bloqueo por producto"
+    }
+    PROVEEDOR ||..o{ PRODUCTO : "proveedor_id"
+    PRODUCTO ||..o{ MOVIMIENTO : "producto_id"
+    PRODUCTO ||..o| PRODUCTO_SALDO : "producto_id"

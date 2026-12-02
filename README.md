@@ -22,7 +22,7 @@ El sistema gestiona proveedores, productos y movimientos. El Gateway centraliza 
 | Movimiento | 8083 | Historial, anulación, stock y consulta de productos mediante OpenFeign | `bd_movimiento` |
 | Frontend | 5173 | Panel de inventario | — |
 
-[Diagrama](docs/diagrama-microservicios.md) y [YAML de Config Server](config-server/src/main/resources/config-data/).
+[Diagrama de microservicios](docs/diagrama-microservicios.md), [diagrama entidad–relación](docs/diagrama-entidad-relacion.png) y [YAML de Config Server](config-server/src/main/resources/config-data/). Las líneas discontinuas del diagrama entidad–relación representan referencias lógicas entre esquemas, sin claves foráneas físicas.
 
 ## Ejecución local en Windows
 
@@ -126,7 +126,7 @@ npx newman run docs/postman/Inventario-Almacen.postman_collection.json -e docs/p
 - [Colección Postman](docs/postman/Inventario-Almacen.postman_collection.json), [resultado Newman](docs/evidencias/newman-resultado.txt) y [reporte HTML](docs/evidencias/newman-reporte.html).
 - [Caída de Proveedor](docs/evidencias/circuit-breaker-proveedor-service.txt), [caída de Producto](docs/evidencias/circuit-breaker-producto-service.txt) y [capturas de esas ejecuciones](docs/capturas/). [Newman con Proveedor caído](docs/evidencias/newman-fallback-proveedor.txt) y [Newman con Producto caído](docs/evidencias/newman-fallback-producto.txt).
 - [Esquemas MySQL](docs/evidencias/mysql-esquemas.txt), [reintentos de Config Server](docs/evidencias/config-server-reintentos.txt), [prueba de la interfaz](docs/evidencias/frontend-ui.txt) y [configuración de Compose](docs/evidencias/compose-validacion.txt).
-- [Capturas de Postman de escritorio](docs/capturas/POSTMAN.md), [bitácora](docs/bitacora.md), [conclusiones](docs/conclusiones.md) y [guía de sustentación](docs/sustentacion.md).
+- [Capturas de Postman de escritorio](docs/capturas/POSTMAN.md), [bitácora](docs/bitacora.md), [conclusiones](docs/conclusiones.md) y [guía de sustentación](docs/sustentacion.md) y [guion de exposición](docs/guion-exposicion.md).
 
 ## Docker Compose y despliegue
 
