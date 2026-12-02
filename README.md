@@ -1,16 +1,16 @@
-# Inventario de almacén · Evaluación N.º 03
+# Inventario de almacén · Evaluación N.º 04
 
 ## 1. Datos
 
 - Estudiante: Correa Huincho Fernando Luis
-- Sección:
+- Sección: <COMPLETAR>
 - Curso: Desarrollo de Aplicaciones Web Avanzado (Microservicios)
-- Laboratorio: Laboratorio 07 — Gestión de inventario de almacén
+- Laboratorio: Laboratorio 06 — Gestión de inventario de almacén
 - Docente: Ricardo Coello Palomino
 
 ## 2. Descripción y alcance
 
-Sistema de inventario con catálogo de proveedores, catálogo de productos y registro inmutable de entradas y salidas. El alcance implementa CRUD de productos/proveedores, validación de referencias, filtro de listados, stock calculado y un panel web. No implementa citas médicas.
+Sistema de inventario con catálogo de proveedores, catálogo de productos y registro inmutable de entradas y salidas. El alcance implementa CRUD de productos/proveedores, validación de referencias, filtro de listados, stock calculado y un panel web.
 
 ## 3. Arquitectura
 
@@ -18,7 +18,7 @@ El [diagrama Mermaid](docs/diagrama-microservicios.md) muestra siete procesos: t
 
 ## 4. Tecnologías y versiones
 
-- Java 25 (el proyecto requiere Java 17 o superior).
+- Java 21 LTS como objetivo de compilación.
 - Spring Boot 4.1.2 y Spring Cloud 2025.1.4 (Oakwood), alineados según la [tabla oficial de compatibilidad de Spring Cloud](https://spring.io/projects/spring-cloud/).
 - Maven Wrapper generado por Spring Initializr; Spring Data JPA, Hibernate, MySQL Connector/J, Jakarta Validation, Actuator, DevTools, Eureka, Config Server, OpenFeign y Gateway WebFlux.
 - React 19, Vite 8, React Router y Axios.
@@ -27,7 +27,7 @@ El [diagrama Mermaid](docs/diagrama-microservicios.md) muestra siete procesos: t
 
 ## 5. Requisitos previos
 
-- JDK 25 (`java -version`); esa es la versión configurada en el proyecto.
+- JDK 21 (`java -version`); esa es la versión configurada en el proyecto.
 - Node.js 20+ y npm (`node -v`, `npm -v`); se preparó con Node 24.
 - MySQL 8.4 ejecutándose en `localhost:3306`.
 - Puertos libres: 8080, 8081, 8082, 8083, 8761, 8888 y 5173.
@@ -168,10 +168,10 @@ No se implementa autenticación. La lectura y escritura simultánea no usa bloqu
 - **Config Server no disponible:** su import es opcional para permitir pruebas unitarias; en ejecución completa debe responder en `:8888` antes de Eureka y los servicios.
 - **Eureka tarda:** espera a que los seis servicios respondan health; revisa `logs/eureka-server.log` y el panel `:8761`.
 - **Frontend en blanco:** abre o recarga `http://localhost:5173/`; revisa que Vite y los servicios estén activos. `localhost:8080` es el API Gateway. Evidencia de diagnóstico: `docs/evidencias/correccion-interfaz.txt`.
-- **JAVA_HOME:** instala un JDK 25 y comprueba `java -version` y `JAVA_HOME`; Maven Wrapper no requiere Maven global.
+- **JAVA_HOME:** instala un JDK 21 y comprueba `java -version` y `JAVA_HOME`; Maven Wrapper no requiere Maven global.
 
 ## Estado del entregable
 
 La guía de instalación, configuración de MySQL, compilación, arranque, comprobación y cierre está en [docs/guia-ejecucion-local.md](docs/guia-ejecucion-local.md). Las credenciales se configuran localmente en `.env`, que está excluido de Git.
 
-La ejecución validada incluye build de frontend, 15 pruebas unitarias, smoke test completo, Newman (35 solicitudes, 65 aserciones y 0 fallos), Config Server, los cuatro clientes UP en Eureka, y arranque real de `producto-service` en perfiles dev, test y prod. Mermaid CLI 12.2.0 renderiza el diagrama PNG. Antes de presentar, el estudiante debe completar la sección, realizar sus capturas de Postman y revisar el borrador de conclusiones y sustentación.
+La ejecución validada incluye build de frontend, 15 pruebas unitarias, smoke test completo, Newman (35 solicitudes, 65 aserciones y 0 fallos), Config Server, los cuatro clientes UP en Eureka, y arranque real de `producto-service` en perfiles dev, test y prod. Mermaid CLI 12.2.0 renderiza el diagrama PNG. Antes de presentar, el estudiante debe completar la sección, realizar sus capturas de Postman y revisar las conclusiones y la sustentación.
