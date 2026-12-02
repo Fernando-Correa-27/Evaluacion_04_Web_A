@@ -1,0 +1,16 @@
+eureka:
+  client:
+    registry-fetch-interval-seconds: ${EUREKA_FETCH_SECONDS:5}
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+  instance:
+    hostname: ${EUREKA_INSTANCE_HOSTNAME:${RAILWAY_PRIVATE_DOMAIN:localhost}}
+    prefer-ip-address: ${EUREKA_PREFER_IP_ADDRESS:false}
+    instance-id: ${spring.application.name}:${EUREKA_INSTANCE_SUFFIX:${eureka.instance.hostname}}:${server.port}
+    lease-renewal-interval-in-seconds: ${EUREKA_HEARTBEAT_SECONDS:5}
+    lease-expiration-duration-in-seconds: ${EUREKA_EXPIRATION_SECONDS:15}
+spring:
+  cloud:
+    loadbalancer:
+      cache:
+        enabled: false

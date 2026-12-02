@@ -3,6 +3,8 @@ server:
 spring:
   application:
     name: eureka-server
+  profiles:
+    default: dev
 eureka:
   client:
     register-with-eureka: false
@@ -16,3 +18,15 @@ management:
     health:
       probes:
         enabled: true
+
+---
+spring:
+  config:
+    activate:
+      on-profile: dev
+eureka:
+  server:
+    enable-self-preservation: false
+    eviction-interval-timer-in-ms: 5000
+    response-cache-update-interval-ms: 3000
+    use-read-only-response-cache: false
