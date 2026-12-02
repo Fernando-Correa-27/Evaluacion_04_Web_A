@@ -21,3 +21,7 @@ El 1 de diciembre de 2026, el Gateway rechazó una URI vacía al crear la ruta l
 ## Estado del circuito en Actuator
 
 El 1 de diciembre de 2026, la primera demostración obtuvo 404 en la ruta de salud por nombre de circuito. El módulo Resilience4j para Boot 4 publica la salud agregada en /actuator/health/circuitBreakers y el mapa de estados en /actuator/circuitbreakers. La demostración ahora lee el estado del mapa y decodifica el contenido de Actuator cuando PowerShell lo recibe como bytes.
+
+## Compatible con H2 para pruebas JPQL
+
+El 1 de diciembre de 2026, H2 rechazó DATETIME al crear la tabla en su modo estándar y la prueba de repositorio falló. La prueba JPA usa una base en memoria con MODE=MySQL y conserva ese datasource. La verificación de concurrencia se mantuvo contra MySQL 8.4.

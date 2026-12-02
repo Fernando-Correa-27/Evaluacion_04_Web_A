@@ -1,10 +1,13 @@
 package com.almacen.movimiento;
 
 import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import com.almacen.movimiento.dto.MovimientoResponseDTO;
+import com.almacen.movimiento.exception.ResourceNotFoundException;
+import com.almacen.movimiento.exception.ServiceUnavailableException;
 import com.almacen.movimiento.model.TipoMovimiento;
 import com.almacen.movimiento.services.MovimientoService;
 
@@ -55,5 +58,26 @@ class MovimientoControllerTests {
                 .andExpect(status().isCreated())
                 .andExpect(header().string("Location", "/api/movimientos/7"))
                 .andExpect(jsonPath("$.cantidad").value(5));
+    }
+
+    @Test
+    void responde404ParaUnaReferenciaInexistente() throws Exception {
+        when(service.stock(42L))
+                .thenThrow(new ResourceNotFoundException("No existe el producto 42"));
+        mvc.perform(get("/api/movimientos/producto/42/stock"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("No existe el producto 42"));
+    }
+
+    @Test
+    void responde503CuandoNoSePuedeValidarLaReferencia() throws Exception {
+        when(service.crear(any()))
+                .thenThrow(new ServiceUnavailableException("Servicio remoto no disponible"));
+        mvc.perform(
+                        post("/api/movimientos")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"productoId\":1,\"tipo\":\"ENTRADA\",\"cantidad\":5}"))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.status").value(503));
     }
 }

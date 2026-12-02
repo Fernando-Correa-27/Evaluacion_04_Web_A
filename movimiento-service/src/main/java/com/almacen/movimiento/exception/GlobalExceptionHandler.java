@@ -34,10 +34,14 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(FeignException.class)
     ResponseEntity<ApiError> remote(FeignException e, HttpServletRequest r) {
         if (e.status() == 404)
-            return error(HttpStatus.NOT_FOUND, "El producto indicado no existe", r, List.of());
+            return error(
+                    HttpStatus.NOT_FOUND,
+                    "La referencia del servicio remoto no existe",
+                    r,
+                    List.of());
         return error(
                 HttpStatus.SERVICE_UNAVAILABLE,
-                "No fue posible consultar producto-service",
+                "No fue posible consultar el servicio remoto",
                 r,
                 List.of());
     }
