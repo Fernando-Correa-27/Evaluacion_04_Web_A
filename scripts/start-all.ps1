@@ -31,15 +31,18 @@ function Start-ServiceProcess([string]$Name,[string]$Jar,[int]$Port) {
   else { $javaArgs += "--spring.profiles.active=$activeProfile" }
   $process = Start-Process -FilePath 'java' -ArgumentList $javaArgs -WorkingDirectory $root -PassThru -WindowStyle Hidden -RedirectStandardOutput (Join-Path $root "logs/$Name.log") -RedirectStandardError (Join-Path $root "logs/$Name-error.log")
   $script:pids.Add([pscustomobject]@{name=$Name;pid=$process.Id;port=$Port})
-  for ($i=0; $i -lt 60; $i++) {
+  return $process
+}
+function Wait-ServiceHealth([string]$Name,[int]$Port,$process) {
+  for ($i=0; $i -lt 75; $i++) {
     Start-Sleep -Seconds 1
     try { $health=Invoke-RestMethod "http://localhost:$Port/actuator/health" -TimeoutSec 2; if ($health.status -eq 'UP') { Write-Host "$Name UP en :$Port"; return } } catch {}
     if ($process.HasExited) { throw "$Name terminó durante el arranque. Revisa logs/$Name-error.log" }
   }
-  throw "$Name no alcanzó estado UP en 60 segundos. Revisa logs/$Name*.log"
+  throw "$Name no alcanzó estado UP en 75 segundos. Revisa logs/$Name*.log"
 }
 function Wait-EurekaUp([string]$Application) {
-  for ($i=0; $i -lt 20; $i++) {
+  for ($i=0; $i -lt 45; $i++) {
     try {
       $registry = [xml](Invoke-WebRequest 'http://localhost:8761/eureka/apps' -Headers @{Accept='application/xml'} -TimeoutSec 2).Content
       $registered = @($registry.applications.application | Where-Object { $_.name -eq $Application -and @($_.instance | Where-Object { $_.status -eq 'UP' }).Count -gt 0 })
@@ -50,15 +53,27 @@ function Wait-EurekaUp([string]$Application) {
   throw "$Application no se registró UP en Eureka. Revisa logs/eureka-server.log."
 }
 try {
-  Start-ServiceProcess 'config-server' 'config-server/target/config-server-1.0.0.jar' 8888
-  Start-ServiceProcess 'eureka-server' 'eureka-server/target/eureka-server-1.0.0.jar' 8761
-  Start-ServiceProcess 'proveedor-service' 'proveedor-service/target/proveedor-service-1.0.0.jar' 8081
-  Wait-EurekaUp 'PROVEEDOR-SERVICE'
-  Start-ServiceProcess 'producto-service' 'producto-service/target/producto-service-1.0.0.jar' 8082
-  Wait-EurekaUp 'PRODUCTO-SERVICE'
-  Start-ServiceProcess 'movimiento-service' 'movimiento-service/target/movimiento-service-1.0.0.jar' 8083
-  Wait-EurekaUp 'MOVIMIENTO-SERVICE'
-  Start-ServiceProcess 'api-gateway' 'api-gateway/target/api-gateway-1.0.0.jar' 8080
+  $config = Start-ServiceProcess 'config-server' 'config-server/target/config-server-1.0.0.jar' 8888
+  Wait-ServiceHealth 'config-server' 8888 $config
+  $eureka = Start-ServiceProcess 'eureka-server' 'eureka-server/target/eureka-server-1.0.0.jar' 8761
+  Wait-ServiceHealth 'eureka-server' 8761 $eureka
+
+  $domainServices = @(
+    @{ name = 'proveedor-service'; port = 8081 }
+    @{ name = 'producto-service'; port = 8082 }
+    @{ name = 'movimiento-service'; port = 8083 }
+  )
+  foreach ($service in $domainServices) {
+    $name = $service.name
+    $service.process = Start-ServiceProcess $name "$name/target/$name-1.0.0.jar" $service.port
+  }
+  foreach ($service in $domainServices) {
+    Wait-ServiceHealth $service.name $service.port $service.process
+    Wait-EurekaUp $service.name.ToUpperInvariant()
+  }
+
+  $gateway = Start-ServiceProcess 'api-gateway' 'api-gateway/target/api-gateway-1.0.0.jar' 8080
+  Wait-ServiceHealth 'api-gateway' 8080 $gateway
   Wait-EurekaUp 'API-GATEWAY'
   $node = (Get-Command node.exe).Source
   $vite = Join-Path $root 'frontend/node_modules/vite/bin/vite.js'

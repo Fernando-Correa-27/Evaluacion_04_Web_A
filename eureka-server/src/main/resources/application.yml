@@ -6,6 +6,8 @@ spring:
   profiles:
     default: dev
 eureka:
+  server:
+    response-cache-update-interval-ms: 5000
   client:
     register-with-eureka: false
     fetch-registry: false
@@ -28,5 +30,4 @@ eureka:
   server:
     enable-self-preservation: false
     eviction-interval-timer-in-ms: 5000
-    response-cache-update-interval-ms: 3000
     use-read-only-response-cache: false

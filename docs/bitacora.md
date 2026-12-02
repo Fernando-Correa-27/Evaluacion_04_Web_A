@@ -33,3 +33,7 @@ El 1 de diciembre de 2026, al ejecutar las pruebas con JDK 21, Maven reutilizó 
 ## Configuración aislada en pruebas
 
 El 1 de diciembre de 2026, al quitar optional de la importación, los tests de Spring fallaron al desactivar el cliente mediante anotaciones. El import obligatorio seguía presente en el YAML de ejecución y el resolutor estándar no reconocía la ubicación configserver. Se añadió un YAML de prueba al classpath de Maven para iniciar esos contextos sin Config Server ni Eureka.
+
+## Visibilidad del registro en producción
+
+El 1 de diciembre de 2026, el registro de Producto devolvió 204 a Eureka, pero el script de arranque agotó su espera antes de que se actualizara la respuesta cacheada del registro. Se redujo a cinco segundos el intervalo de actualización de esa caché y se amplió la espera a 45 intentos. El servidor mantiene la autoprotección de Eureka en prod.
